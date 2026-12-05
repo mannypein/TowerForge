@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { useGameStore } from '../../store/useGameStore';
 import { useAccountStore } from '../../store/useAccountStore';
 import { isGameExport } from '../../engine/gameExport';
+import { readExportText } from '../../engine/exportText';
 import { exportAge, linkExport, rememberedSource } from '../../engine/linkClient';
 import {
     askNewerThan, AUTO_OFF, AUTO_POLL_MS, newestRunInExport, shouldImport,
@@ -82,9 +83,14 @@ export default function AutoImport({ onImport, onNeedsLink }: Props) {
                 const r = await linkExport(askNewerThan(s, now), rememberedSource());
                 if (stopped) return;
                 if (r.ok) {
-                    let raw: unknown = null;
-                    try { raw = JSON.parse(r.text); } catch { /* reported below */ }
-                    if (!isGameExport(raw)) {
+                    // A file cut short (the game still writing it) waits for the
+                    // next check rather than importing without its end.
+                    const read = readExportText(r.text);
+                    const cut = read.ok ? read.cutShort : read.problem.kind === 'cut';
+                    const raw = read.ok && !cut ? read.value : null;
+                    if (cut) {
+                        setStatus('The export file stops partway — the game may still be writing it. Checking again shortly.');
+                    } else if (!isGameExport(raw)) {
                         setStatus('The export file didn’t read as game data.');
                     } else {
                         const file = r.modified ?? Math.floor(now / 1000);

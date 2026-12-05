@@ -41,6 +41,29 @@ printed with wrapped lines also imports; the only loss was spaces where a line
 wrapped ("Preset 1" → "Preset1", treated as a default name). A file named
 `.json` that's really a PDF is detected by its `%PDF` start.
 
+### Files cut short (2026-12-05)
+
+A player's export copied off an Android phone to a PC over USB failed with
+"isn't valid JSON" though it looked fine in VS Code. It stopped mid-number
+about 90 lines before the end, inside `WrappedStats`, with none of the closing
+brackets — everything before was intact (checked: it imports the same parts as
+a whole file, minus Year in Review). The likely cause is Windows' phone copy
+(MTP): it copies a file at the size the phone reported when the folder was
+listed, so an export the game rewrote while the phone was plugged in comes out
+cut at its old size. That's an inference from where and how it was cut, not
+reproduced. The game's own files end whole (`}\n  ]\n}`; the owner's three
+exports, 10-14 to 11-20; no byte-order mark, `\n` line ends).
+
+`engine/exportText.ts` reads the file before the importer: it says which way a
+file is broken (empty, stops partway, or the browser's JSON message) with what
+to do, and repairs what's safe. A file cut inside **`WrappedStats`, the last
+field** (builds 1253–1286) imports without it: only Year in Review reads it,
+and the store keeps the years already imported when it's missing. A cut
+anywhere else is refused, since half a part could pass for real numbers. It
+also skips padding or text after the last brace, and reads bare `NaN` /
+`Infinity` as empty (not seen in an export; a guard). Auto import never
+imports a cut file — the next check gets the whole one.
+
 ---
 
 ## File info

@@ -530,7 +530,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const labsRunning = imp.labsRunning ?? [];
         const labProgress = imp.labProgress ?? {};
         const dissonanceWaves = imp.dissonance ?? s.dissonanceWaves;
-        const career = imp.career ?? s.career;
+        // A file without WrappedStats (cut short before it, engine/exportText.ts,
+        // or renamed) keeps the Year in Review years already imported.
+        const career = imp.career && s.career && imp.missing.some(m => m.fields.includes('WrappedStats'))
+            ? { ...imp.career, years: s.career.years }
+            : imp.career ?? s.career;
         const incomeLog = imp.incomePoint ? addIncomePoint(s.incomeLog, imp.incomePoint) : s.incomeLog;
         // Relics: the totals of the relics owned (older saves typed them in).
         const relicData = imp.relics ? imp.relics.totals : s.relicData;

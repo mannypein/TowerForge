@@ -14,6 +14,7 @@ import type { GameImport } from './engine/gameExport';
 import { trackEvent } from './analytics';
 import { TAB_PATHS, tabFromPath } from './routes';
 import { isPdfFile, jsonFromPdf, looksLikePdf } from './engine/pdfImport';
+import { exportTextProblem, readExportText, repairNote } from './engine/exportText';
 import CurrencyBar from './components/common/CurrencyBar';
 
 // ── Tab Components (stubs for now — filled in one by one) ────
@@ -289,16 +290,17 @@ export default function App() {
         const reader = new FileReader();
         reader.onload = (ev) => {
             const text = ev.target?.result as string;
-            let json: unknown;
-            try {
-                json = JSON.parse(text);
-            } catch {
+            // Says why a file won't read (cut short by a USB copy, empty…) and
+            // reads the ones that can be (engine/exportText.ts).
+            const read = readExportText(text);
+            if (!read.ok) {
                 // A PDF saved with a .json name — offer to read it as a PDF.
                 if (looksLikePdf(text)) void importPdf(file);
-                else alert('Import failed — that file isn’t valid JSON.');
+                else alert(exportTextProblem(read.problem));
                 return;
             }
-            importJson(json, text, 'json');
+            const fixed = read.cutShort || read.repaired.length > 0;
+            importJson(read.value, fixed ? JSON.stringify(read.value) : text, 'json', repairNote(read.repaired), read.cutShort);
         };
         reader.readAsText(file);
     }
@@ -345,16 +347,16 @@ export default function App() {
             const r = await linkExport(undefined, source);
             if (r.ok) {
                 if (r.sourceId) rememberSource(r.sourceId);
-                let json: unknown;
-                try {
-                    json = JSON.parse(r.text);
-                } catch {
-                    setLinkModal({ problem: 'The export file didn’t read as game data. Export your data again in the game, then try again.' });
+                const read = readExportText(r.text);
+                if (!read.ok) {
+                    setLinkModal({ problem: exportTextProblem(read.problem, 'link') });
                     return;
                 }
                 setLinkModal(null);
                 const when = r.modified ? `, exported ${exportAge(r.modified)}` : '';
-                importJson(json, r.text, 'link', `Read from ${r.source}${when}. Export again in the game whenever you want fresh data.`);
+                const note = [`Read from ${r.source}${when}. Export again in the game whenever you want fresh data.`, repairNote(read.repaired)];
+                const fixed = read.cutShort || read.repaired.length > 0;
+                importJson(read.value, fixed ? JSON.stringify(read.value) : r.text, 'link', note.filter(Boolean).join('\n'), read.cutShort);
                 return;
             }
             if (r.reason === 'unchanged') return;   // only when asked for a newer export
@@ -413,11 +415,13 @@ export default function App() {
     }
 
     // Imports parsed data: the game's export, else a TowerForge backup.
-    function importJson(json: unknown, text: string, source: 'json' | 'pdf' | 'link', note?: string) {
+    // `cutShort`: the file stopped inside its last field, which was left out
+    // (engine/exportText.ts) — so what's missing isn't a game update's rename.
+    function importJson(json: unknown, text: string, source: 'json' | 'pdf' | 'link', note?: string, cutShort = false) {
         if (isGameExport(json)) {
             const imp = parseGameExport(json);
             importWithMoments(imp);
-            reportMissing(imp);
+            if (!cutShort) reportMissing(imp);
             trackEvent(source === 'pdf' ? 'Import game data (PDF)' : source === 'link' ? 'Import game data (emulator)' : 'Import game data');
             if (source !== 'link') rememberFileImport();
             else rememberLinkImport();
@@ -458,7 +462,13 @@ export default function App() {
                     '',
                     'Not imported yet: bots — they come with the game’s 29.1.3 export, so what you entered there was left as it is.',
                 ]),
-                ...(imp.missing.length ? [
+                ...(cutShort ? [
+                    '',
+                    '⚠ This file stops partway, just before its end: everything above imported, but not the Year in Review numbers (Career), where TowerForge kept what you had.',
+                    source === 'link'
+                        ? 'Import again in a moment for the rest.'
+                        : 'For the rest: unplug the phone, plug it back in and copy tool_export.json again (a USB copy comes out cut short when the game exported after the phone was plugged in) — or use TowerForge Link.',
+                ] : imp.missing.length ? [
                     '',
                     `⚠ Not found in this file: ${imp.missing.map(m => m.part).join(', ')}. A game update may have renamed ${imp.missing.length === 1 ? 'it' : 'them'}, so TowerForge kept what you had there until the site catches up.`,
                 ] : []),
