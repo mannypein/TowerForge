@@ -94,7 +94,8 @@ export function YearPicture({ y, current }: { y: YearHighlights; current: boolea
     const league = y.tournaments > 0 ? GAME_LEAGUES[y.bestLeague] : undefined;
     const tiles = [
         { label: 'Battles', value: big(y.battles) },
-        { label: 'Time in battle', value: `${Math.round(y.battleMs / DAY).toLocaleString('en-US')} days` },
+        // Game time (GameTimeInBattle): sped up, so it can pass the days in the year.
+        { label: 'Game time in battle', value: `${Math.round(y.battleMs / DAY).toLocaleString('en-US')} days` },
         { label: 'Enemies destroyed', value: big(y.enemies) },
         { label: 'Tournaments', value: big(y.tournaments) },
         ...(league ? [{ label: 'Best league', value: league, gold: true }] : []),

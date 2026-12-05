@@ -4,8 +4,9 @@
 // any of their saved T18 runs earned.
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addIncomePoint, incomeSummary, labsByMonth, parseCareer, parseIncomePoint, runRecords, yearHighlights } from './career';
+import { addIncomePoint, incomeSummary, labsByMonth, parseCareer, parseIncomePoint, runRecords, yearHighlights, yearTournaments } from './career';
 import type { CareerYear, IncomePoint } from './career';
+import type { League, TourneyRecord } from '../types/gameTypes';
 import { SUBSTAT_NUMBERS } from '../constants/gameExportMaps';
 import { parseGameExport } from './gameExport';
 import { accountSummary } from '../ai/aiTools';
@@ -312,5 +313,35 @@ describe('a year for its picture', () => {
         expect(y.favoriteUw).toEqual({ name: 'Black Hole', uses: 9000 });
         expect(y.endedMostBy).toBe('Ray');
         expect(yearHighlights({ Year: 2024 } as CareerYear)).toMatchObject({ favoriteUw: null, endedMostBy: null, battles: 0 });
+    });
+});
+
+describe('yearTournaments', () => {
+    const rec = (number: number, date: string, league: League): TourneyRecord => ({ number, date: Date.parse(date), league, wave: 100, rank: 10 });
+    // Made-up records shaped like the owner's 2026: Legend, up to Mythic, down, up again.
+    const records = [
+        rec(1, '2025-12-27T00:00:00Z', 'Legend'),
+        ...Array.from({ length: 10 }, (_, i) => rec(2 + i, `2026-0${1 + Math.floor(i / 2)}-1${i % 2}T00:00:00Z`, 'Legend')),
+        rec(20, '2026-09-05T00:00:00Z', 'Mythic'), rec(21, '2026-09-09T00:00:00Z', 'Legend'),
+        rec(22, '2026-09-12T00:00:00Z', 'Mythic'), rec(23, '2026-09-16T00:00:00Z', 'Mythic'),
+    ];
+
+    it('counts every tournament of the year when the recap counts fewer (owner: 13 against 92)', () => {
+        const year = { Year: 2026, TournamentAmount: 3, TournamentHighestLeague: 6, TournamentPromotionsAmount: 2, TournamentDemotionsAmount: 1 } as CareerYear;
+        expect(yearTournaments(year, records)).toEqual({ tournaments: 14, bestLeague: 6, promotions: 2, demotions: 1 });
+    });
+
+    it('takes the best league and promotions from the records when the recap says Copper (a player, 2026-12-05)', () => {
+        const climb = (['Copper', 'Silver', 'Gold', 'Platinum', 'Champion'] as const).map((l, i) => rec(i, `2026-11-0${1 + i}T00:00:00Z`, l));
+        const year = { Year: 2026, TournamentAmount: 10, TournamentHighestLeague: 0, TournamentPromotionsAmount: 4 } as CareerYear;
+        expect(yearTournaments(year, climb)).toEqual({ tournaments: 10, bestLeague: 4, promotions: 4, demotions: 0 });
+        expect(yearHighlights(year, climb)).toMatchObject({ tournaments: 10, bestLeague: 4, promotions: 4 });
+    });
+
+    it('keeps the recap when there are no records for that year, and counts moves from the year before', () => {
+        const year = { Year: 2024, TournamentAmount: 7, TournamentHighestLeague: 3, TournamentPromotionsAmount: 1 } as CareerYear;
+        expect(yearTournaments(year, records)).toEqual({ tournaments: 7, bestLeague: 3, promotions: 1, demotions: 0 });
+        expect(yearTournaments({ Year: 2026 } as CareerYear, [rec(1, '2025-12-27T00:00:00Z', 'Mythic'), rec(2, '2026-01-03T00:00:00Z', 'Legend')]))
+            .toEqual({ tournaments: 1, bestLeague: 5, promotions: 0, demotions: 1 });
     });
 });

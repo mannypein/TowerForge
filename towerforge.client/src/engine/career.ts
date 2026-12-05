@@ -18,8 +18,8 @@
 // ============================================================
 
 import type { BattleReport } from './battleReport';
-import type { ModuleType } from '../types/gameTypes';
-import { SUBSTAT_NUMBERS } from '../constants/gameExportMaps';
+import type { ModuleType, TourneyRecord } from '../types/gameTypes';
+import { GAME_LEAGUES, SUBSTAT_NUMBERS } from '../constants/gameExportMaps';
 
 // Key, label, lifetime total, and the name in the cycle counters (null where
 // those don't add up).
@@ -342,13 +342,49 @@ const YEAR_ENEMIES: [string, string][] = [
     ['Commander', 'Commander'], ['Overcharge', 'Overcharge'],
 ];
 
+// A year's tournaments: the larger of the recap's count and what the
+// tournament records (TournamentRecords, kept across imports) show for that
+// year, since each comes up short in its own way. On the owner's export of
+// 2026-11-20 the recap's 2026 had TournamentAmount 13 against 92 records
+// dated 2026 (8–9 a month since January), while its 2 promotions, 1
+// demotion and best league 6 matched the records' league changes (Sep 5 up,
+// Sep 9 down, Sep 12 up). A player's 2026 picture showed Best league Copper
+// (TournamentHighestLeague 0) next to 4 promotions (2026-12-05).
+export interface YearTournaments {
+    tournaments: number;
+    bestLeague: number;      // the game's league number (GAME_LEAGUES)
+    promotions: number;
+    demotions: number;
+}
+
+export function yearTournaments(y: CareerYear, records: TourneyRecord[] = []): YearTournaments {
+    const v = (k: string) => y[k] ?? 0;
+    const leagueOf = (r: TourneyRecord) => (r.league ? GAME_LEAGUES.indexOf(r.league) : -1);
+    const sorted = records.filter(r => leagueOf(r) >= 0).sort((a, b) => a.date - b.date);
+    const inYear = sorted.filter(r => new Date(r.date).getUTCFullYear() === y.Year);
+    // League moves from the last tournament before the year on.
+    let prev = sorted.filter(r => new Date(r.date).getUTCFullYear() < y.Year).map(leagueOf).pop();
+    let up = 0, down = 0;
+    for (const league of inYear.map(leagueOf)) {
+        if (prev !== undefined && league > prev) up++;
+        if (prev !== undefined && league < prev) down++;
+        prev = league;
+    }
+    return {
+        tournaments: Math.max(v('TournamentAmount'), inYear.length),
+        bestLeague: Math.max(v('TournamentHighestLeague'), ...inYear.map(leagueOf)),
+        promotions: Math.max(v('TournamentPromotionsAmount'), up),
+        demotions: Math.max(v('TournamentDemotionsAmount'), down),
+    };
+}
+
 export interface YearHighlights {
     year: number;
     battles: number;
     waves: number;           // GameWavesCleared
     battleMs: number;        // GameTimeInBattle (game time)
     tournaments: number;
-    bestLeague: number;      // TournamentHighestLeague: the game's league number
+    bestLeague: number;      // the game's league number
     promotions: number;
     enemies: number;         // every enemy type destroyed, added up
     cardsPulled: number;
@@ -358,18 +394,19 @@ export interface YearHighlights {
     endedMostBy: string | null;
 }
 
-export function yearHighlights(y: CareerYear): YearHighlights {
+export function yearHighlights(y: CareerYear, records: TourneyRecord[] = []): YearHighlights {
     const v = (k: string) => y[k] ?? 0;
     const fav = YEAR_UWS.map(([name, key]) => ({ name, uses: v(key) })).sort((a, b) => b.uses - a.uses)[0];
     const ender = YEAR_ENEMIES.map(([name, key]) => ({ name, n: v(`DiedTo${key}`) })).sort((a, b) => b.n - a.n)[0];
+    const t = yearTournaments(y, records);
     return {
         year: y.Year,
         battles: v('GameBattlesStarted'),
         waves: v('GameWavesCleared'),
         battleMs: v('GameTimeInBattle'),
-        tournaments: v('TournamentAmount'),
-        bestLeague: v('TournamentHighestLeague'),
-        promotions: v('TournamentPromotionsAmount'),
+        tournaments: t.tournaments,
+        bestLeague: t.bestLeague,
+        promotions: t.promotions,
         enemies: YEAR_ENEMIES.reduce((s, [, key]) => s + v(`Killed${key}`), 0),
         cardsPulled: v('CardsPulledAmount'),
         modulesEarned: v('ModulesEarnedAmount'),

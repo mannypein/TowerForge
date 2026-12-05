@@ -9,10 +9,10 @@
 import { useMemo, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { formatGameNumber } from '../../engine/gameNumbers';
-import { EPIC_PITY_PULLS, GEMS_PER_PULL, incomeSummary, labsByMonth, runRecords, yearHighlights } from '../../engine/career';
+import { EPIC_PITY_PULLS, GEMS_PER_PULL, incomeSummary, labsByMonth, runRecords, yearHighlights, yearTournaments } from '../../engine/career';
 import type { Career, CareerYear } from '../../engine/career';
 import { GAME_LABS, GAME_LEAGUES } from '../../constants/gameExportMaps';
-import type { ModuleType } from '../../types/gameTypes';
+import type { ModuleType, TourneyRecord } from '../../types/gameTypes';
 import MoreInfo from '../common/MoreInfo';
 import { YearPicture } from '../share/RecapPictures';
 import { useSharePicture } from '../share/useSharePicture';
@@ -178,19 +178,21 @@ const ENEMIES: [string, string][] = [
     ['Commander', 'Commander'], ['Overcharge', 'Overcharge'],
 ];
 
-function YearRecap({ year }: { year: CareerYear }) {
+function YearRecap({ year, records }: { year: CareerYear; records: TourneyRecord[] }) {
     const n = (k: string) => year[k] ?? 0;
-    const league = GAME_LEAGUES[n('TournamentHighestLeague')];
+    // The recap's tournament counts, checked against the tournaments played that year.
+    const t = yearTournaments(year, records);
+    const league = GAME_LEAGUES[t.bestLeague];
     const pills: Pill[] = [
         ['Battles', big(n('GameBattlesStarted'))],
         ['Ended early', big(n('GameBattlesSurrendered'))],
         ['Waves cleared', big(n('GameWavesCleared'))],
         ['Waves skipped', big(n('GameWavesSkippedCard') + n('GameWavesSkippedIS'))],
         ['Game time in battle', days(n('GameTimeInBattle'))],
-        ['Tournaments', big(n('TournamentAmount'))],
-        ...(n('TournamentAmount') > 0 && league ? [['Best league', league] as Pill] : []),
-        ['Promotions', big(n('TournamentPromotionsAmount'))],
-        ['Demotions', big(n('TournamentDemotionsAmount'))],
+        ['Tournaments', big(t.tournaments)],
+        ...(t.tournaments > 0 && league ? [['Best league', league] as Pill] : []),
+        ['Promotions', big(t.promotions)],
+        ['Demotions', big(t.demotions)],
         ['Death Defies', big(n('GameDeathDefyAmount'))],
         ['Second Winds', big(n('GameSecondWindAmount'))],
         ['Demon Modes', big(n('GameDemonModeAmount'))],
@@ -233,12 +235,13 @@ function YearRecap({ year }: { year: CareerYear }) {
 
 function Years({ career }: { career: Career }) {
     const [picked, setPicked] = useState<number | null>(null);
+    const records = useGameStore(s => s.tourneyRecords);
     const { share, offscreen } = useSharePicture();
     if (!career.years.length) return null;
     const year = career.years.find(y => y.Year === picked) ?? career.years[career.years.length - 1];
     // The picture to post: the year's headline numbers (engine/career yearHighlights).
     const shareYear = () => {
-        share(<YearPicture y={yearHighlights(year)} current={year.Year === new Date().getFullYear()} />, `towerforge-${year.Year}`, `My ${year.Year}`);
+        share(<YearPicture y={yearHighlights(year, records)} current={year.Year === new Date().getFullYear()} />, `towerforge-${year.Year}`, `My ${year.Year}`);
         trackEvent('Year picture', { step: 'share', year: year.Year });
     };
     return (
@@ -255,7 +258,7 @@ function Years({ career }: { career: Career }) {
                 <div className="car-share">
                     <button type="button" className="btn btn-accent" onClick={shareYear}>📸 Share my {year.Year}</button>
                 </div>
-                <YearRecap year={year} />
+                <YearRecap year={year} records={records} />
                 {offscreen}
             </div>
         </div>
