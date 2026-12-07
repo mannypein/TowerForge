@@ -1,14 +1,14 @@
 // ============================================================
 //  TowerForge Companion — UW Tab
-//  The nine Ultimate Weapons drawn like the game's UW screen (UWPanel):
+//  The Ultimate Weapons (ten since The Dome, December 2026) drawn like the game's UW screen (UWPanel):
 //  each stat's value and next cost — tap a stat to set its level — the
 //  effective value with module and lab bonuses, and the UW+ along the
-//  bottom once all nine are owned. Stones for the next UW and UW+.
+//  bottom once the first nine are owned. Stones for the next UW and UW+.
 // ============================================================
 
 import { useRef } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { UWS, UW_PLUS_UNLOCK_COSTS, UW_UNLOCK_COSTS, uwStatValues } from '../../constants/gameData';
+import { UWS, UW_PLUS_GATE, UW_PLUS_UNLOCK_COSTS, UW_UNLOCK_COSTS, uwStatValues } from '../../constants/gameData';
 import { readActiveModuleBonuses } from '../../engine/modBonuses';
 import type { UWAbbr } from '../../types/gameTypes';
 import stoneIcon from '../../assets/stone.png';
@@ -88,6 +88,7 @@ export default function UWTab() {
 
     const ownedCount = UWS.filter(u => uwData.data[u.a]?.own).length;
     const allUWsOwned = ownedCount >= UWS.length;
+    const plusOpen = UW_PLUS_GATE.every(u => uwData.data[u.a]?.own);
 
     // UW_UNLOCK_COSTS is one sequence by how many UWs are owned (the 1st
     // costs [0], the 2nd [1]…), and UW+ unlocks likewise by how many UW+
@@ -123,12 +124,12 @@ export default function UWTab() {
             </div>
 
             <div className="uwg-bar">
-                <span className="uwg-count">{ownedCount}/9 owned</span>
+                <span className="uwg-count">{ownedCount}/{UWS.length} owned</span>
                 {!allUWsOwned && (
                     <span className="uwg-count">
                         Next UW:{' '}
                         {nextUWUnlockCost !== null ? <strong>{nextUWUnlockCost.toLocaleString()}<img src={stoneIcon} alt="stones" className="cost-icon" /></strong> : 'unknown'}
-                        {' · '}UW+ opens once all 9 are owned
+                        {!plusOpen && <>{' · '}UW+ opens once the first 9 are owned</>}
                     </span>
                 )}
                 <span style={{ flex: 1 }} />
@@ -141,7 +142,7 @@ export default function UWTab() {
                         key={uw.a}
                         uw={uw}
                         data={uwData.data[uw.a]}
-                        showPlus={allUWsOwned}
+                        showPlus={plusOpen}
                         plusUnlockCost={plusUnlockCost}
                         unlockCost={nextUWUnlockCost}
                         effective={effectiveValues(uw.a)}

@@ -129,6 +129,25 @@ and list lengths, never a value: fields gone, fields new, lists that changed
 length, and gone fields that came back with a version (already handled).
 Anything else gone is a field the importer has to be told about.
 
+**v30 (the game's December 2026 update) — waiting for an export.** No export
+from after it has been read yet. What the update notes point to, to check
+with `export-diff` on the owner's first export after updating:
+
+- **The Dome** (UW 10): the UW lists should grow from 9 to 10 entries and
+  `UltimateWeaponLevel` from 27 to 30. The importer reads it as index 9, after
+  the first nine (`parseUWs`) — assumed, so check that the Dome's levels land
+  there and on nothing else.
+- **Perk Presets** (a level of the Presets lab, two perk presets; three more
+  from the Vault's Harmony): which `ResearchLevel` number it is (the Labs
+  table here), and where perk presets live (ban lists, First Perk Choice,
+  Auto Pick ranking per preset). First Perk Choice now has 3 levels and Ban
+  Perks 9 (`BannedPerksIndex` may grow to 9; the importer reads any length).
+- **Dual game instances**: a tournament played while a Tier run is paused.
+  How the export shows the paused run, and which run the `…ThisRound`
+  counters hold, decides what Run in Progress shows.
+- **Stone and gem spending log** (Settings → Stats, from v30 on), and **CL+
+  Smite** in the run's stats: new fields, if the export carries them.
+
 ## Export format 1 (game 29.1.3)
 
 From TTG's change notes for 29.1.3 and their test export (build 1253,
@@ -259,7 +278,7 @@ never read them.
 | Field | Status | Notes |
 |---|---|---|
 | `UltimateWeaponsSystemUnlocked` | 🔜 | |
-| `UltimateWeaponUnlocked[9]` | ✅ | Order CL, SM, DW, CF, ILM, GT, PS, BH, SL (same as the site). |
+| `UltimateWeaponUnlocked[9]` | ✅ | Order CL, SM, DW, CF, ILM, GT, PS, BH, SL (same as the site). The Dome (v30) is read as a 10th entry — not yet seen in an export (see "When the game updates"). |
 | `UltimateWeaponLevel[27]` | ✅ | Grouped by UW (CL×3, SM×3, …), stats in the site's order, 0-based (site level = game + 1). Confirmed: CL Quantity, CF Slow/Cooldown, GT Cooldown, BH Cooldown and SL Quantity land exactly on their max. |
 | `UltimateWeaponSelectedLevel[27]` | ❓ | The level chosen to use, if lower than owned? |
 | `UltimateWeaponPlusUnlocked[9]`, `UltimateWeaponPlusLevel[9]` | ✅ | UW+ owned and level (0-based, same as the site). |

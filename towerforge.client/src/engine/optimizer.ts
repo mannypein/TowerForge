@@ -127,6 +127,7 @@ import {
     UWS,
     UW_STONE_COSTS,
     UW_PLUS_DATA,
+    UW_PLUS_GATE,
     UW_PLUS_UNLOCK_COSTS,
     CARDS,
     CARD_MASTERY_STONE_COSTS,
@@ -485,9 +486,9 @@ export function buildCandidates(
     }
 
     // ── UW+ Upgrades ──────────────────────────────────────────
-    // UW+ only unlocks once all 9 UWs are owned — matches the gate
-    // already enforced in the UW tab UI.
-    if (cat === 'uwp' && UWS.every(u => snap.uwData.data[u.a]?.own)) {
+    // UW+ only unlocks once the first 9 UWs are owned — matches the gate
+    // already enforced in the UW tab UI (UW_PLUS_GATE).
+    if (cat === 'uwp' && UW_PLUS_GATE.every(u => snap.uwData.data[u.a]?.own)) {
         // UW_PLUS_UNLOCK_COSTS is a single global sequence — the cost of
         // your *next* UW+ unlock depends on how many you've already
         // unlocked in total, not which UW it is.

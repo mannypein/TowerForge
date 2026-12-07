@@ -357,6 +357,13 @@ also knockback and BH pull); fleets take 50% from CF / swamp stun / mine
 stun, 85% thorns resistance (and thorns hit % of their *current* health).
 Fleets attack slowly at wave 1, full rate from wave 4000.
 
+**Since v30** (the game's December 2026 update notes): a fleet enemy's mass
+stops growing at 10× its starting mass, and Overcharge is slowed by Enemy
+Attack Speed effects only until its first shot. After that it clears the slow
+and ignores other slows; each new Overcharge is slowed as normal. The site's
+enemy model has no mass growth and no attack slow on Overcharge, so neither
+changes it.
+
 **Shared rules** (wiki, SDK): each **melee** hit is 4% stronger than that
 enemy's previous one (×1.04^hits; not ranged shots, ray or vampire). An enemy
 alive 3+ waves after spawning loses **50% of its coin value**. Mass +4% per
@@ -365,7 +372,8 @@ wave alive (weakens knockback). Speed grows +0.03%/wave above wave 100 (cap
 
 **Enemy research labs:** −0.4% health or attack per level (30 levels, −12%)
 for common/fast/tank/ranged/ray/vampire/scatter; boss and protector −0.3%/level
-(−9%); protector damage reduction −0.3%/level (20 levels); fast speed
+(−9%); protector damage reduction −0.3%/level (20 levels; v30 fixed it applying
+the wrong values, not said which); fast speed
 −0.4%/level; ranged range −0.5%/level; v29 fleet labs (Overcharge exponent
 1.4 − 0.005·lvl, Commander radius, Saboteur speed).
 
@@ -468,6 +476,12 @@ reports count kills per type, so the mix can be **calibrated per player**.
     SDK applies it as a multiplier (`applySkipDecay`: chance × (1 − 1%·steps));
     whether the game takes points off instead isn't confirmed. The site uses
     the SDK's form, averaged over the run.
+  - **Heat since v30** (December 2026 update notes): Heat takes its level after
+    Intro Sprint or Wave Skip, so it matches the wave the run is on, and each
+    step comes one wave earlier during Intro Sprint (total difficulty
+    unchanged, tournaments included). The site already reads Heat at the
+    run's wave (`heatStep(wave)`), so the model is unchanged; runs from
+    before v30 may have had Heat a step behind just after Intro Sprint.
   - **Battle-condition labs** weaken conditions: BC Reduction 2%/level (10
     levels), each condition's own lab 1%/level (Group 2: 20 levels; Groups
     3–4: 10), added together (SDK `getTotalBcModifierFraction`). The SDK gives

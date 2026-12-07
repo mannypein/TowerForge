@@ -649,7 +649,11 @@ measured from the run's `FlameBotBlocked` (the made-up runs had none).
   pick or more short, that many fewer (`defPicksShort`, the code's reading;
   not from a run whose damage never reached the tower's health pool). The
   Optimizer's Survival panel lists each cut as "What blocked the damage in
-  this run".
+  this run". **The Dome** (UW 10, v30, 2026-12-07): its base Block and the
+  activations Preservation keeps cut the damage that lands, like the module
+  cuts (`domeBlock`; the model and its assumption in
+  [ultimate-weapons.md](ultimate-weapons.md)), so its Block, Amplification
+  (with UW+) and Preservation levels score for survival and Cooldown doesn't.
   Not modeled: Slow Aura mastery (enemy attack speed).
 - **eHP, in waves** (2026-10-23) — survival moves the death wave on the
   enemy-attack model (Run Length, `stat: 'attack'`; evidence in

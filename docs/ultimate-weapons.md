@@ -25,10 +25,14 @@ Notion renders client-side, so both were read in a browser: on a fandom tab,
   Spotlight Bonus to Lv 31, Spotlight Angle to Lv 61 (90°). Level 1 is free;
   reaching level L costs `costs[L − 2]`.
 - **UW unlock costs** (by how many you own, Notion): 5, 50, 150, 300, 800,
-  1250, 1750, 2400, 3000.
+  1250, 1750, 2400, 3000, and 3650 for the 10th (The Dome, the game's
+  December 2026 update notes).
 - **UW+ unlock costs** (global sequence, from the code — not on the wiki
   pages read; the 4th = 975 matched a real account): 500, 625, 750, 975,
-  1250, 1650, 2200, 2900, 3800. UW+ only unlocks once all 9 UWs are owned.
+  1250, 1650, 2200, 2900, 3800, and 4800 for the 10th (update notes). UW+
+  opened once all 9 UWs were owned. Whether it now needs The Dome too isn't
+  known, so the site keeps the first nine as the gate (`UW_PLUS_GATE`): the
+  code's assumption.
 - **UW+ level costs** — three groups (Notion tip, matches the tables):
   CF+ / BH+ / DW+ / SL+ start at 400 (400, 500, 610, 730, 860, 1000, 1150,
   1300, 1500, 1700, 1950, 2200, 2450, 2700); CL+ / SM+ / PS+ start at 300
@@ -234,3 +238,39 @@ Notion renders client-side, so both were read in a browser: on a fandom tab,
   Missiles); Spotlight Coin Bonus ×1.1 → ×3.0.
 - Model: 1 + (bonus × perk + Light Range − 1) × (angle × quantity ÷ 360) on
   tower-damage sources.
+
+## The Dome (DOME) — new in v30 (December 2026)
+
+- **What it does** (the game's December 2026 update notes): blocks Block % of
+  all incoming enemy damage, always, even under constant attack. Every
+  Cooldown it activates and blocks another Amplification of the damage still
+  getting through, so each activation adds a little less than the last; the
+  total is capped at 99.99%. Any hit that damages the tower or wall resets
+  the activations; **Preservation (UW+)** keeps up to that many through a
+  hit. Wave Skip gives one activation per skipped wave if there was one. Life
+  savers and immortality keep the stacks; turning it off mid-run clears them.
+  Vampire Elite's drain doesn't reset them but isn't reduced; Commander and
+  Saboteur deal no damage, so they don't touch them.
+- **Levels** (owner's screenshots of a community sheet, 2026-12-07; the ends
+  match the update notes): Block 25% → 80% over 36 levels (25, 28, 31, 34,
+  37, 40, then +2 to 60, then +1 to 80); Amplification 1% → 20% (20 levels,
+  +1); Cooldown 300s → 50s (26 levels, −10s); Preservation 1 → 11
+  activations kept.
+- **Stone costs** (same screenshots; upgrading from level L): Block 10 × L,
+  Amplification 30 × L, Cooldown 20 × L up to level 20, then 450 and 500 —
+  the last three Cooldown prices (levels 23 → 26) weren't in view, so the
+  Optimizer stops offering Cooldown at level 23. Preservation 250 × L (250 →
+  2500). Unlock 3650, UW+ 4800.
+- **Labs**: none yet ("labs added in a future content update"). It has Core
+  substats and perks (random-UW and its own) from release; their values
+  aren't known, so neither is modeled.
+- **Model** (`domeBlock` in `engine/ehp.ts`): survival counts what holds
+  under steady hits: 1 − (1 − Block) × (1 − Amplification)^kept, where kept is
+  Preservation's activations (0 without UW+), at most 99.99%, as one more cut
+  to the damage that lands. That assumes its timer runs on through hits, so
+  the kept activations fill back up — the notes don't say; the code's
+  assumption. Cooldown changes nothing in it, and the stacks it builds
+  between hits (quiet stretches, Wave Skip) aren't counted.
+- **Not yet confirmed**: its place in the export (read as UW index 9, after
+  the first nine: `parseUWs`), its picture (the panel shows its name), and
+  what a battle report says it blocked.

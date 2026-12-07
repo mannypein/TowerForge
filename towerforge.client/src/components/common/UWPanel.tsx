@@ -30,7 +30,7 @@ function Cost({ value }: { value: number | null | undefined }) {
 export default function UWPanel({ uw, data, showPlus, plusUnlockCost, unlockCost, effective, edit }: {
     uw: UWDef;
     data?: UWStat;
-    showPlus: boolean;                   // UW+ opens once all nine UWs are owned
+    showPlus: boolean;                   // UW+ opens once the first nine UWs are owned (UW_PLUS_GATE)
     plusUnlockCost?: number;
     unlockCost?: number | null;          // stones for this UW when it isn't owned
     effective?: (string | null)[];       // per stat, with module and lab bonuses

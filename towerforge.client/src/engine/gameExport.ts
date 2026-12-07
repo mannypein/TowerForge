@@ -250,6 +250,9 @@ function parseUWs(raw: Raw): UWData['data'] | null {
     const plusLevels = arr(raw.UltimateWeaponPlusLevel).map(num);
 
     const data: UWData['data'] = {};
+    // The Dome (December 2026) is read as index 9, after the first nine:
+    // assumed, not yet checked against an export from after the update.
+    // An older export has nine entries, so it reads as not owned.
     UWS.forEach((uw, i) => {
         const own = owned[i] === true;
         data[uw.a] = {

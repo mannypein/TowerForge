@@ -37,7 +37,7 @@ export interface Currencies {
 // ── Build Types ───────────────────────────────────────────────
 export type BuildType = 'Glass Cannon' | 'eHP' | 'Hybrid' | 'Farming';
 export type League = 'Copper' | 'Silver' | 'Gold' | 'Platinum' | 'Champion' | 'Legend' | 'Mythic' | '';
-export type UWAbbr = 'CL' | 'SM' | 'DW' | 'CF' | 'ILM' | 'GT' | 'PS' | 'BH' | 'SL';
+export type UWAbbr = 'CL' | 'SM' | 'DW' | 'CF' | 'ILM' | 'GT' | 'PS' | 'BH' | 'SL' | 'DOME';
 export type TabName =
     | 'profile' | 'perks' | 'tiers' | 'workshop'
     | 'labs' | 'cards' | 'uw' | 'puws' | 'relics'

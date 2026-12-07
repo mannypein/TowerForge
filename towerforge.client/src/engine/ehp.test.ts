@@ -1,12 +1,12 @@
 // eHP: what the run says about Flame Bot and Chain Thunder (how much of
 // the damage that reached them each cut), how much of the hits that covers,
 // and what a higher Flame Bot level or Chain Thunder lab then cuts — plus
-// lifesteal healing at the run's rate. Made-up runs.
+// lifesteal healing at the run's rate, and The Dome's block. Made-up runs.
 
 import { describe, expect, it } from 'vitest';
 import { useGameStore } from '../store/useGameStore';
 import { readActiveModuleBonuses } from './modBonuses';
-import { buildEhpCalibration, cutsRatio, ehpScore, readEhpInputs } from './ehp';
+import { buildEhpCalibration, cutsRatio, domeBlock, ehpScore, readEhpInputs } from './ehp';
 import type { EhpInputs } from './ehp';
 import type { OptimizerSnapshot } from './optimizer';
 import { parseGameExport } from './gameExport';
@@ -70,6 +70,32 @@ describe('Flame Bot and Chain Thunder (eHP)', () => {
         const calib = buildEhpCalibration(snapshot(), run({ DamageTaken: 400 }));
         expect(calib.flameCover).toBe(0);
         expect(cutsRatio({ flameReduction: 0.95, chainThunderCap: 0.9 } as EhpInputs, calib)).toBe(1);
+    });
+});
+
+describe('The Dome (eHP)', () => {
+    const dome = (sv: [number, number, number], upLvl?: number) => (s: OptimizerSnapshot) => {
+        s.uwData.data.DOME = { own: true, sv, upOwn: upLvl != null, upLvl: upLvl ?? 0 };
+    };
+
+    it('blocks its base under steady hits, plus the activations Preservation keeps', () => {
+        expect(domeBlock({ stones: 0, data: {} }).block).toBe(0);
+        // Level 1: Block 25%, and a hit takes every activation away.
+        expect(domeBlock(snapshot(dome([1, 1, 1])).uwData)).toEqual({ block: 0.25, base: 0.25, kept: 0 });
+        // Maxed: Block 80%, 11 activations of 20% each kept through a hit.
+        const max = domeBlock(snapshot(dome([36, 20, 26], 10)).uwData);
+        expect(max.kept).toBe(11);
+        expect(max.block).toBeCloseTo(1 - 0.2 * 0.8 ** 11, 10);
+    });
+
+    it('cuts the damage that lands for every hit', () => {
+        const calib = buildEhpCalibration(snapshot(), null);
+        const x = readEhpInputs(snapshot(dome([1, 1, 1])));
+        expect(x.damageTaken).toBeCloseTo(0.75, 10);
+        // A quarter less of every hit lands: health and healing both last 1 ÷ 0.75 as long.
+        expect(ehpScore(snapshot(dome([1, 1, 1])), calib)).toBeCloseTo(1 / 0.75, 6);
+        // Cooldown doesn't change what holds under steady hits.
+        expect(readEhpInputs(snapshot(dome([1, 1, 26]))).damageTaken).toBeCloseTo(0.75, 10);
     });
 });
 

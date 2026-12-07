@@ -244,7 +244,13 @@ export const UWS: {
         { n: 'Poison Swamp', a: 'PS', s: [['Damage', 36], ['Duration', 15], ['Cooldown', 16]], up: 'Death Creep', upMax: 14 },
         { n: 'Black Hole', a: 'BH', s: [['Size', 21], ['Duration', 24], ['Cooldown', 16]], up: 'Consume', upMax: 14 },
         { n: 'Spotlight', a: 'SL', s: [['Bonus', 31], ['Angle', 61], ['Quantity', 4]], up: 'Light Range', upMax: 14 },
+        // The 10th UW, from the game's December 2026 update (docs/ultimate-weapons.md).
+        { n: 'The Dome', a: 'DOME', s: [['Block', 36], ['Amplification', 20], ['Cooldown', 26]], up: 'Preservation', upMax: 10 },
     ];
+
+// UW+ opened once the first nine UWs were owned. Whether it now also needs
+// The Dome isn't known, so the site keeps the nine (players with UW+ had them).
+export const UW_PLUS_GATE = UWS.slice(0, 9);
 
 // ── UW Stat Display Values ─────────────────────────────────────
 export const UW_STAT_VALUES: Record<UWAbbr, string[][]> = {
@@ -292,6 +298,13 @@ export const UW_STAT_VALUES: Record<UWAbbr, string[][]> = {
         ['8x', '9.4x', '10.8x', '12.2x', '13.6x', '15.0x', '16.4x', '17.8x', '19.2x', '20.6x', '22.0x', '23.4x', '24.8x', '26.2x', '27.6x', '29.0x', '30.4x', '31.8x', '33.2x', '34.6x', '36.0x', '37.4x', '38.8x', '40.2x', '41.6x', '43.0x', '44.4x', '45.8x', '47.2x', '48.6x', '50.0x'],
         ['30°', '31°', '32°', '33°', '34°', '35°', '36°', '37°', '38°', '39°', '40°', '41°', '42°', '43°', '44°', '45°', '46°', '47°', '48°', '49°', '50°', '51°', '52°', '53°', '54°', '55°', '56°', '57°', '58°', '59°', '60°', '61°', '62°', '63°', '64°', '65°', '66°', '67°', '68°', '69°', '70°', '71°', '72°', '73°', '74°', '75°', '76°', '77°', '78°', '79°', '80°', '81°', '82°', '83°', '84°', '85°', '86°', '87°', '88°', '89°', '90°'],
         ['1', '2', '3', '4'],
+    ],
+    // The Dome (owner's screenshots of a community sheet, 2026-12-07; the ends match
+    // TTG's patch notes: Block 25% → 80%, Amplification 1% → 20%, Cooldown 300s → 50s).
+    DOME: [
+        ['25%', '28%', '31%', '34%', '37%', '40%', '42%', '44%', '46%', '48%', '50%', '52%', '54%', '56%', '58%', '60%', '61%', '62%', '63%', '64%', '65%', '66%', '67%', '68%', '69%', '70%', '71%', '72%', '73%', '74%', '75%', '76%', '77%', '78%', '79%', '80%'],
+        ['1%', '2%', '3%', '4%', '5%', '6%', '7%', '8%', '9%', '10%', '11%', '12%', '13%', '14%', '15%', '16%', '17%', '18%', '19%', '20%'],
+        ['300s', '290s', '280s', '270s', '260s', '250s', '240s', '230s', '220s', '210s', '200s', '190s', '180s', '170s', '160s', '150s', '140s', '130s', '120s', '110s', '100s', '90s', '80s', '70s', '60s', '50s'],
     ],
 };
 
@@ -350,16 +363,25 @@ export const UW_STONE_COSTS: Record<UWAbbr, number[][]> = {
         [5, 16, 27, 38, 49, 60, 71, 82, 93, 104, 115, 126, 137, 148, 159, 170, 181, 192, 203, 214, 225, 236, 247, 258, 269, 280, 291, 302, 313, 324, 337, 352, 369, 388, 409, 432, 457, 484, 513, 544, 577, 612, 649, 688, 729, 772, 817, 864, 913, 964, 1017, 1072, 1129, 1188, 1249, 1312, 1377, 1444, 1513, 1584],
         [375, 850, 2500],
     ],
+    // Level L costs 10 × L (Block), 30 × L (Amplification), 20 × L (Cooldown to
+    // level 20, then 450, 500); the sheet's last three Cooldown levels weren't in view.
+    DOME: [
+        [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350],
+        [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480, 510, 540, 570],
+        [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 450, 500],
+    ],
 };
 
 // ── UW+ Unlock Costs (sequential) ─────────────────────────────
-export const UW_PLUS_UNLOCK_COSTS: number[] = [500, 625, 750, 975, 1250, 1650, 2200, 2900, 3800];
+// The 10th, 4,800, from TTG's patch notes for The Dome (and the wiki, 2026-12-07).
+export const UW_PLUS_UNLOCK_COSTS: number[] = [500, 625, 750, 975, 1250, 1650, 2200, 2900, 3800, 4800];
 
 // Stone cost to unlock each successive BASE Ultimate Weapon. Single global
 // sequence indexed by how many UWs you already own: index 0 = 1st UW,
-// index 1 = 2nd, … index 8 = 9th. The UW tab shows the next entry while
-// fewer than 9 are owned. (Verified in-game; total to unlock all 9 = 9,705.)
-export const UW_UNLOCK_COSTS: number[] = [5, 50, 150, 300, 800, 1250, 1750, 2400, 3000];
+// index 1 = 2nd, … index 9 = 10th. The UW tab shows the next entry while
+// any is still locked. (Verified in-game; all 9 = 9,705. The 10th, 3,650, is
+// from TTG's patch notes for The Dome and the wiki: all 10 = 13,355.)
+export const UW_UNLOCK_COSTS: number[] = [5, 50, 150, 300, 800, 1250, 1750, 2400, 3000, 3650];
 
 // ── UW+ Data ──────────────────────────────────────────────────
 export const UW_PLUS_DATA: Record<UWAbbr, {
@@ -375,6 +397,9 @@ export const UW_PLUS_DATA: Record<UWAbbr, {
     BH: { name: 'Consume', abbr: 'BH', desc: 'Each Black Hole deals X% of current wave HP to every affected enemy at end', vals: ['5%', '10%', '15%', '20%', '25%', '30%', '35%', '40%', '45%', '50%', '55%', '60%', '65%', '70%', '75%'], unit: '% wave HP', costs: [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700] },
     CF: { name: 'Chrono Loop', abbr: 'CF', desc: 'Enemies in CF spiral toward tower at rotation rate X (adds hidden slow)', vals: ['0.10', '0.15', '0.20', '0.25', '0.30', '0.35', '0.40', '0.45', '0.50', '0.55', '0.60', '0.65', '0.70', '0.75'], unit: 'rotation rate', costs: [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700] },
     SL: { name: 'Light Range', abbr: 'SL', desc: 'Spotlight damage bonus boosted by X × your Damage/Meter', vals: ['0.01x', '0.02x', '0.03x', '0.04x', '0.05x', '0.06x', '0.07x', '0.08x', '0.09x', '0.10x', '0.11x', '0.12x', '0.13x', '0.14x', '0.15x'], unit: '× dmg/meter', costs: [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700] },
+
+    // Preservation: level 0 (on unlock) keeps 1 activation; level L costs 250 × L.
+    DOME: { name: 'Preservation', abbr: 'DOME', desc: 'When hit, The Dome keeps up to X of its activations', vals: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], unit: 'activations kept', costs: [250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500] },
 };
 
 // ── Relics ─────────────────────────────────────────────────────
@@ -728,8 +753,12 @@ export const LABS: { c: string; l: [string, number, number, number, number?][] }
             ['Auto Pick Perks', 1, 4, 50, 1],
             ['Standard Perk Bonus', 25, 2, 150],
             ['Perk Option Qty', 2, 4, 80],
-            ['First Perk Choice', 1, 2, 250, 1],
-            ['Ban Perks', 8, 5, 40],
+            // The December 2026 update gave First Perk Choice two more levels
+            // (a chosen perk for each of the first three picks) and Ban Perks
+            // one more (9 bans). Their new levels' prices aren't in
+            // labCosts.ts yet, so the Optimizer doesn't offer them.
+            ['First Perk Choice', 3, 2, 250],
+            ['Ban Perks', 9, 5, 40],
             ['Improve Tradeoff Perks', 10, 2, 400],
             ['Auto Pick Ranking', 32, 6, 10],
         ]

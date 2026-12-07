@@ -107,7 +107,7 @@ describe('unlocks', () => {
             + 'so it can only rank one you’ve run with. The next costs 50 stones (you hold 160, enough for it).');
         expect(notes.bots).toContain('The next costs 300 medals (you hold 120, 180 short).');
         // Everything owned: nothing to say.
-        const all = lockedNotes({ labData: {}, uwData: { data: own(9), stones: 0 },
+        const all = lockedNotes({ labData: {}, uwData: { data: own(UWS.length), stones: 0 },
             botData: Object.fromEntries(BOTS_CONFIG.map(b => [b.name, bot])) as never });
         expect([all.stones, all.bots]).toEqual([undefined, undefined]);
     });

@@ -32,8 +32,8 @@ describe('trophy shelf', () => {
             ['podiums', '3×', 'Top-3 finishes', undefined],
             ['promotions', '1×', 'Promotion', undefined],
             ['tourneys', '5', 'Tournaments played', undefined],
-            ['uws', '2/9', 'Ultimate Weapons', undefined],
-            ['uwplus', '1/9', 'UW+ unlocked', undefined],
+            ['uws', '2/10', 'Ultimate Weapons', undefined],
+            ['uwplus', '1/10', 'UW+ unlocked', undefined],
         ]);
     });
 

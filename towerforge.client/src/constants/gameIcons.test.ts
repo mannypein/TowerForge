@@ -1,7 +1,7 @@
 // Every unique module and every bot the site knows has its game icon
 // (import-icons.ps1 brings them in from the assets folder by name), and
 // so does every card (but Cash, not in the assets yet), released chip,
-// UW and every Vault upgrade given a picture.
+// UW (but The Dome, new in December 2026) and every Vault upgrade given a picture.
 
 import { describe, expect, it } from 'vitest';
 import { botIcon, cardIcon, chipIcon, moduleIcon, uwIcon, vaultIcon, VAULT_FILES } from './gameIcons';
@@ -24,9 +24,9 @@ describe('game icons', () => {
         expect(CARDS.map(([n]) => n).filter(n => !cardIcon(n))).toEqual(['Cash']);
     });
 
-    it('has an icon for every released chip and UW', () => {
+    it('has an icon for every released chip and UW but The Dome', () => {
         expect(RELEASED_CHIPS.filter(c => !chipIcon(c.id)).map(c => c.name)).toEqual([]);
-        expect(UWS.filter(u => !uwIcon(u.a)).map(u => u.a)).toEqual([]);
+        expect(UWS.filter(u => !uwIcon(u.a)).map(u => u.a)).toEqual(['DOME']);
     });
 
     it('finds the picture for every Vault upgrade mapped to one', () => {

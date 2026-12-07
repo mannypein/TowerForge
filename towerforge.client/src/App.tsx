@@ -15,6 +15,7 @@ import { trackEvent } from './analytics';
 import { TAB_PATHS, tabFromPath } from './routes';
 import { isPdfFile, jsonFromPdf, looksLikePdf } from './engine/pdfImport';
 import { exportTextProblem, readExportText, repairNote } from './engine/exportText';
+import { UWS } from './constants/gameData';
 import CurrencyBar from './components/common/CurrencyBar';
 
 // ── Tab Components (stubs for now — filled in one by one) ────
@@ -624,7 +625,7 @@ export default function App() {
                             </div>
                             <div className="sum-item">
                                 <span className="sum-label">UWs</span>
-                                <span className="sum-val">{ownedUWs}/9</span>
+                                <span className="sum-val">{ownedUWs}/{UWS.length}</span>
                             </div>
                             <div className="sum-item">
                                 <span className="sum-label">Labs</span>

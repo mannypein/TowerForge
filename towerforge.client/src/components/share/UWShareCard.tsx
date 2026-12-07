@@ -1,6 +1,6 @@
 // ============================================================
 //  TowerForge Companion — UW Share Card
-//  The nine Ultimate Weapons drawn like the game's UW screen (UWPanel):
+//  The Ultimate Weapons (ten since The Dome, December 2026) drawn like the game's UW screen (UWPanel):
 //  each stat's value with its next cost or Max, and the UW+ along the
 //  bottom. Two across on the poster (Reddit-shaped pages, PosterPages),
 //  fewer on narrow screens.
@@ -32,7 +32,7 @@ export default function UWShareCard({ ref, snapshot, poster, onPages }: {
     const ownedCount = UWS.filter(u => uwData.data[u.a]?.own).length;
     const plusCount = UWS.filter(u => uwData.data[u.a]?.upOwn).length;
     const title = 'Ultimate Weapons';
-    const subtitle = `${ownedCount}/9 owned · ${plusCount}/9 UW+ unlocked`;
+    const subtitle = `${ownedCount}/${UWS.length} owned · ${plusCount}/${UWS.length} UW+ unlocked`;
     // UW+ rows only where unlocked (a share has no stones to show prices with).
     const panel = (uw: typeof UWS[number]) => (
         <UWPanel key={uw.a} uw={uw} data={uwData.data[uw.a]} showPlus={false} />

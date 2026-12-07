@@ -26,8 +26,9 @@
 //  is that much more survival. The code's model.
 //
 //  Module unique effects that cut the damage the tower takes (Harmony
-//  Conductor, Negative Mass Projector, Primordial Collapse) divide
-//  both eHP and eRegen by the share of damage that still lands.
+//  Conductor, Negative Mass Projector, Primordial Collapse) and The Dome
+//  (its base Block plus what Preservation keeps, domeBlock) divide both
+//  eHP and eRegen by the share of damage that still lands.
 //
 //  Lifesteal and Death Wave healing (they follow the tower's damage, not
 //  its defenses) heal at the rate the chosen run shows, the same before
@@ -57,7 +58,9 @@
 //  Pure functions — no store imports.
 // ============================================================
 
-import { WS_STATS, WS_ENH } from '../constants/gameData';
+import { WS_STATS, WS_ENH, UW_PLUS_DATA } from '../constants/gameData';
+import type { UWData } from '../types/gameTypes';
+import { uwStatValue } from './uwdps';
 import {
     DEFENSE_PCT_CAP, labValue,
     WS_HEALTH, WS_HEALTH_REGEN, WS_DEFENSE_ABSOLUTE, WS_DEFENSE_PCT, WS_THORNS, WS_WALL_HEALTH,
@@ -349,6 +352,10 @@ export function readEhpInputs(snap: OptimizerSnapshot): EhpInputs {
         `−${uniq(mb, 'Negative Mass Projector')}% enemy damage per orb hit × ${mb.run.orbHitsPerEnemy.toFixed(2)} orb hits per enemy (max 50%)`);
     cut('Primordial Collapse', primordialCollapseReduction(mb),
         `enemies in a Black Hole deal ${uniq(mb, 'Primordial Collapse')}% less × ${(mb.run.bhShare * 100).toFixed(0)}% of kills inside holes`);
+    const dome = domeBlock(snap.uwData);
+    cut('The Dome', dome.block, dome.kept > 0
+        ? `Block ${(dome.base * 100).toFixed(0)}% + ${dome.kept} activation${dome.kept === 1 ? '' : 's'} Preservation keeps through a hit`
+        : `Block ${(dome.base * 100).toFixed(0)}%, always on; its activations reset with every hit`);
     const damageTaken = parts.damageTaken.reduce((p, f) => p * f.value, 1);
 
     // Flame Bot's Damage Reduction (stat 0) and the Chain Thunder lab's cap.
@@ -364,6 +371,27 @@ export function readEhpInputs(snap: OptimizerSnapshot): EhpInputs {
 }
 
 const CHAIN_THUNDER_MAX = 0.9;
+
+// The Dome (UW 10, December 2026 update notes): blocks Block % of every hit,
+// always. Every Cooldown it activates and blocks another Amplification of
+// the damage still getting through, at most 99.99% in all; a hit that
+// reaches the tower or wall drops it back to its base, and Preservation
+// (UW+) keeps up to that many activations through the hit.
+// Survival is about the hits that keep coming, so the model counts the base
+// and the activations Preservation keeps, not the stacks it builds between
+// hits. That assumes its timer runs on through hits so the kept ones fill
+// back up (the notes don't say) — the code's assumption. Cooldown changes
+// nothing in it.
+export const DOME_BLOCK_CAP = 0.9999;
+export function domeBlock(uwData: UWData): { block: number; base: number; kept: number } {
+    const d = uwData.data.DOME;
+    if (!d?.own) return { block: 0, base: 0, kept: 0 };
+    const base = uwStatValue('DOME', 0, d.sv[0] ?? 1) / 100;
+    const amp = uwStatValue('DOME', 1, d.sv[1] ?? 1) / 100;
+    const kept = d.upOwn ? parseFloat(UW_PLUS_DATA.DOME.vals[d.upLvl ?? 0] ?? '0') || 0 : 0;
+    const through = (1 - base) * Math.pow(1 - amp, kept);
+    return { block: Math.min(DOME_BLOCK_CAP, 1 - through), base, kept };
+}
 
 // Defense % perk picks the run didn't have. A gap under one pick is the
 // reading's blur (damageLayers.ts), so it changes nothing, nor does a run

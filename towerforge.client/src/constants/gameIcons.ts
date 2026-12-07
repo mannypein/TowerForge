@@ -51,6 +51,7 @@ export const chipIcon = (id: string): string | null => CHIP_ICONS[id === 'bounty
 export const UW_FILES: Record<UWAbbr, string> = {
     CL: 'weapon-chain-lightning', SM: 'weapon-smart-missilies', DW: 'weapon-death-wave', CF: 'weapon-chrono-field',
     ILM: 'weapon-land-mines', GT: 'weapon-golden-tower', PS: 'weapon-swamp', BH: 'weapon-black-hole', SL: 'weapon-spotlight',
+    DOME: 'weapon-dome',   // no picture yet: the panel shows its name until one is imported
 };
 export const uwIcon = (abbr: string): string | null => UW_ICONS[UW_FILES[abbr as UWAbbr]] ?? null;
 

@@ -1,6 +1,6 @@
 # What the site models — and what's missing
 
-The whole game, system by system, against what TowerForge models (written 2026-10-18; rows updated as systems are added, last reviewed 2026-10-23).
+The whole game, system by system, against what TowerForge models (written 2026-10-18; rows updated as systems are added, last reviewed 2026-10-23; the game's v30 update, 2026-12-07).
 ✅ modeled · ◐ partly · ✗ not yet. "Calibrated" means the player's own battle
 reports set the baseline, so even unmodeled effects are already in it; only
 *changing* them isn't valued. Details of each model: [optimizer.md](optimizer.md),
@@ -14,7 +14,7 @@ reports set the baseline, so even unmodeled effects are already in it; only
 | Tower damage, attack speed, crit, super crit, Damage/Meter, range | ✅ | towerDamage.ts; workshop, labs, cards, masteries, enhancements, relics, modules. Damage/Meter on tower shots since 2026-10-19 (1 + DPM × distance, shots at half the range on average — the code's assumption); before that it only fed Spotlight+ |
 | Multishot, Bounce Shot, Rapid Fire | ✅ | Averages (2026-10-18); give Chain Lightning, tower shots and Smite more hits |
 | Rend Armor | ◐ | In the tower-shots share; Rend chance/mult upgrades aren't modeled on their own. Not worth it yet: on the site's saved runs (2026-10-23, 278 runs past W1000) Rend dealt a median 0.02% of Glass Cannon damage (most 0.4%), tower shots under 1.5% — its upgrades wouldn't move a ranking. Wiki: chance 0.1% a level (30%), +0.001× a stack (0.3×), stacks to 800% (Rend Armor Max lab to 1550%), the enhancement multiplies all three to ×5 |
-| All 9 UWs + UW+ | ✅ | uwdps.ts; Golden Tower for coins only |
+| All 9 damage UWs + UW+ | ✅ | uwdps.ts; Golden Tower for coins only. The Dome (the 10th) is under survival |
 | Flame Bot | ✅ | From the run's FlameBotDamage (2026-10-18): ×Damage × tower damage × crits ÷ cooldown; burn stacks and Wild Fire (Bot+) not modeled. Its Damage Reduction counts for eHP survival (2026-10-23), by the share of hits the run shows it covering |
 | Amplify Bot, Bot Bot | ✅ | Tower damage multiplier; Bot Bot only with Amplify Bot running (2026-11-01). Bot Bot on Golden Bot's coins: see Economy |
 | Echoing Shot (Amplify Bot+) | ◐ | Its 1,250-stone unlock is in the stone path (2026-10-23). Since 2026-10-19: tower shots × the bullets each counts as (3 + level, up to 12), always on like Amplify Bot's Bonus (uptime and range aren't modeled). The wiki's 1/3 boost for UW projectiles isn't modeled |
@@ -49,6 +49,8 @@ reports set the baseline, so even unmodeled effects are already in it; only
 | Run length for tanky builds | ✅ | eHP (2026-10-23): runs end where enemy attack outgrows survival — Run Length's eHP view, waves on the Optimizer's survival rows and in What If, Enemy Attack Level Skip and enemy attack labs scored. Checked on eHP players' saved runs (run-simulation.md); campaign only, and runs that end to single huge hits are flagged as Glass Cannon-like |
 | Death Defy, Energy Shield, Second Wind, Demon Mode / Nuke automation | ◐ | Counts read from each run ("Saved by", 2026-10-18); Death Defy valued as killing hits survived (exact chance math), not yet as waves. A recording of a push's end (2026-10-19) showed the last hits come in bursts once the wall breaks, so Death Defy's waves come from earlier leaks — needs when in a run it fires |
 | Wall | ◐ | eHP only. For Glass Cannon at the end of a push the wall blocks one hit per rebuild (any hit is lethal, ~1e21 vs ~3e14 health — recording 2026-10-19), so Wall Rebuild matters and Wall Health doesn't; not modeled yet |
+| The Dome (UW 10, v30) | ◐ | Since 2026-12-07: tables from the owner's screenshots (ultimate-weapons.md). For survival it counts its base Block and the activations Preservation keeps, as one more cut to the damage that lands; the stacks it builds between hits, its perks and Core substats aren't counted. Read as the export's UW 10 until a post-update export confirms it |
+| Dual game instances (v30) | ◐ | A tournament can now be played while a Tier run is paused. Run in Progress reads the export's `…ThisRound` counters; which run they hold with two going, and how the export shows the paused one, isn't known yet |
 | Tournaments and battle conditions | ◐ | Tournament waves from your tournament deaths on the tournament health curve; Tournament page: every condition's strength by wave (heat) and each league's fixed conditions. In waves (2026-10-20): UW Durations, Boss's Ultimate, Enemy Speed, Armored Enemies, More Enemies, Orb / Death Ray Resistance, Tank's, Basic's and Fast's Ultimate, Skip Reduction, Skip Decay; Death Defy Down and Energy Shields Down as killing hits survived; the rest have no effect on a Glass Cannon run (why on the page). Each run's conditions ticked once and kept (the export doesn't record them); the build used for tournaments; best module loadout for the week; no coins per run for tournaments. Tournaments → History (2026-10-21): every tournament from the export's TournamentRecords — waves and rank over time by league, league moves, per-league numbers. Model details: run-simulation.md §3 |
 | Dissonant Boosts | ◐ | Imported and shown on Tiers (2026-10-31), formula checked on the game's panel (game-export-format.md). The Echo labs are valued on damage, UW damage, coins and health; comparing tiers counts each tier's own boost; Dissonant Runs stay out of calibration; in tournaments only Echo counts (owner, 2026-11-01). Which run to play next isn't ranked; the panel shows what filling the farm tier's track to W5,000 gives |
 
@@ -62,6 +64,7 @@ reports set the baseline, so even unmodeled effects are already in it; only
 | Guardian fetch | ✅ | In the run drops; its coins are a separate share of the run's coins, scaled by the Fetch chip's finds per second |
 | Free upgrades in a run | ✅ | Since 2026-11-01 (freeUpgrades.ts): scores read the levels a run reaches, from the chosen run's free upgrade counts, so workshop rows on stats they fill gain next to nothing. Checked against the room each owner's workshop leaves (game-export-format.md). Rolls shared evenly among stats with room is the code's assumption. The Free Upgrade stats themselves aren't valued, and locks (`UpgradesLockedFreeUpgrades`) aren't read |
 | In-run cash, interest, perks picked in a run | ✗ | The site assumes AFK runs; the calibration includes what you usually pick |
+| Perk Presets, v30 perk labs | ◐ | First Perk Choice (3 levels) and Ban Perks (9 bans) take the v30 levels (2026-12-07); their new levels' prices aren't in the cost tables yet. Perk Presets (a Presets lab level, two perk presets, +3 from the Vault): its lab number and how the export shows perk presets aren't known yet; the model counts every perk not banned, from one ban list |
 
 ## Spending
 
@@ -70,6 +73,7 @@ reports set the baseline, so even unmodeled effects are already in it; only
 | Coins: workshop, enhancements | ✅ | Game cost tables, discount labs |
 | Lab time | ✅ | Per hour of research; lab speed and relic; a part-done level costs the time left, and the level being researched isn't offered (2026-10-31) |
 | Stones: UWs, UW+, masteries, assist modules | ✅ | Bot+ (1,250 stones) not offered |
+| Stone and gem spending log (v30) | ✗ | The game logs stone and gem spending from v30 on (Settings → Stats); whether the export carries it isn't known yet |
 | Medals: bots, Bot+, Event Shop trades | ✅ | Bots and Bot+ levels (to v29's 20–25, 2026-10-19) only where a model reads the stat — Echoing Shot among the Bot+ abilities |
 | Module Shards: slot levels | ✅ | Shard cost lab; level caps by rarity. Each type's shards on its own slots: Modules → Shard plan (main vs assist, what to save for, and the best levels for every shard of the type — Restore gives them back) and the Optimizer's per-type value for Event Shop trades and the Vault's daily-mission pick (2026-10-28). Sub-effect slots that levels reveal aren't valued |
 | Gems: card slots | ✅ | Card pulls random; lab slots and rushes not ranked |

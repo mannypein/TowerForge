@@ -12,7 +12,7 @@ import { buildFarmCalibration } from './farming';
 import { buildEhpCalibration } from './ehp';
 import type { OptimizerSnapshot } from './optimizer';
 import { buildEdpsCalibration, edpsParts, edpsScore, edpsSurvivalScore, smiteLog } from './edps';
-import { UWS, UW_STAT_VALUES, UW_STONE_COSTS, WS_STATS } from '../constants/gameData';
+import { UWS, UW_PLUS_DATA, UW_PLUS_UNLOCK_COSTS, UW_STAT_VALUES, UW_STONE_COSTS, UW_UNLOCK_COSTS, WS_STATS } from '../constants/gameData';
 import { GC_SCORING } from '../constants/optimizerConfig';
 import type { BattleReport } from './battleReport';
 import { battle, makeExport } from '../test/makeExport';
@@ -243,13 +243,27 @@ describe('UW stone tables', () => {
         expect(UW_STONE_COSTS.SL[0].at(-1)).toBe(2900);
     });
 
+    // The Dome's last three Cooldown prices (levels 23 → 26) weren't in the
+    // owner's screenshot; the Optimizer stops offering Cooldown there.
+    const PRICES_MISSING: Record<string, number> = { 'DOME 2': 3 };
+
     it('has one cost per level after the first, and one value per level', () => {
         for (const uw of UWS) {
             uw.s.forEach(([, maxLv], i) => {
                 expect(UW_STAT_VALUES[uw.a][i].length, `${uw.a} ${i} values`).toBeGreaterThanOrEqual(maxLv);
-                expect(UW_STONE_COSTS[uw.a][i].length, `${uw.a} ${i} costs`).toBeGreaterThanOrEqual(maxLv - 1);
+                expect(UW_STONE_COSTS[uw.a][i].length, `${uw.a} ${i} costs`)
+                    .toBeGreaterThanOrEqual(maxLv - 1 - (PRICES_MISSING[`${uw.a} ${i}`] ?? 0));
             });
         }
+    });
+
+    it('has The Dome as the game lists it (December 2026)', () => {
+        expect(UW_STAT_VALUES.DOME.map(v => [v[0], v.at(-1)])).toEqual([['25%', '80%'], ['1%', '20%'], ['300s', '50s']]);
+        expect(UW_STONE_COSTS.DOME.map(c => c.at(-1))).toEqual([350, 570, 500]);
+        expect(UW_PLUS_DATA.DOME.costs.at(-1)).toBe(2500);
+        expect(UW_PLUS_DATA.DOME.vals.at(-1)).toBe('11');
+        expect(UW_UNLOCK_COSTS.at(-1)).toBe(3650);
+        expect(UW_PLUS_UNLOCK_COSTS.at(-1)).toBe(4800);
     });
 });
 
