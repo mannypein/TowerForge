@@ -20,7 +20,7 @@ export interface WhatsNewEntry {
 export const WHATS_NEW: WhatsNewEntry[] = [
     {
         version: '2.13.0',
-        date: '2026-12-07',
+        date: '2026-12-08',
         items: [
             { text: 'The Dome is here: set its levels on Ultimate Weapons, and the Optimizer counts its Block for survival.', tab: 'uw', link: 'Ultimate Weapons' },
             { text: 'First Perk Choice now goes to 3 and Ban Perks to 9, as in the game’s December update.' },
