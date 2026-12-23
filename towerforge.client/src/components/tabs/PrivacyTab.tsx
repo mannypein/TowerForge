@@ -12,7 +12,7 @@ import { DISCORD_URL } from '../../constants/community';
 import { TAB_PATHS } from '../../routes';
 import { downloadBackup } from '../common/downloadBackup';
 
-export const PRIVACY_UPDATED = 'November 20, 2026';
+export const PRIVACY_UPDATED = 'December 23, 2026';
 
 export default function PrivacyTab() {
     return (
@@ -118,7 +118,7 @@ export default function PrivacyTab() {
                 visit it records the page, the page you came from, your browser, system, device type, screen size and
                 language, and your country, region and city, worked out from your IP address. The IP address itself
                 isn&apos;t kept. It also counts a few actions, without anything you typed: importing (and, when a game update has renamed something, which of the game&apos;s field names the file lacked and the game&apos;s version), TowerForge Link
-                steps, which way in the import help you pick, trying the example account, adding the site to your home screen, turning reminders on or off, the kind of moment an import found, making a share picture (a moment, your week, your year, the trophy shelf, a comparison) and comparing on a share link, seeing or closing What&apos;s new, the theme you pick, copying a creator code, opening a creator&apos;s channel or stream or the charity event&apos;s links, and the kind of each Ask AI question. These counts
+                steps, which way in the import help you pick, trying the example account, adding the site to your home screen, turning reminders on or off, the kind of moment an import found, making a share picture (a moment, your week, your year, the trophy shelf, a comparison) and comparing on a share link, seeing or closing What&apos;s new, the theme you pick, copying a creator code, opening a creator&apos;s channel or stream, and the kind of each Ask AI question. These counts
                 show which pages people use and what breaks; they&apos;re kept as statistics and can&apos;t be tied to
                 you.
             </p>
@@ -137,7 +137,7 @@ export default function PrivacyTab() {
                 <li><strong>Ask AI&apos;s download:</strong> your browser fetches the AI from Hugging Face and its small program from GitHub, the way any download works. They see your IP address and the file, nothing more.</li>
                 <li><strong>TowerForge Link:</strong> the Windows app downloads Google&apos;s adb from Google when you press <em>Get Google&apos;s adb</em>.</li>
                 <li><strong>Lab reminders</strong> (if you turn them on): your browser&apos;s push service delivers them, encrypted (above).</li>
-                <li><strong>Links</strong> to Discord, YouTube, Twitch, Tiltify (the charity event), the game&apos;s webstore and other community sites: their own privacy policies apply once you open them.</li>
+                <li><strong>Links</strong> to Discord, YouTube, Twitch, the game&apos;s webstore and other community sites: their own privacy policies apply once you open them.</li>
             </ul>
             <p>
                 <strong>Who&apos;s live on Creator Codes:</strong> every few minutes TowerForge&apos;s server asks Twitch
