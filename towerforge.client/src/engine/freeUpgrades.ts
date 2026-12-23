@@ -176,7 +176,7 @@ export function filledInRun(snap: RunLevelsInput): FilledInRun | null {
 }
 
 // "about W220": the pace is an average, so round up to a clean wave.
-export const aboutWave = (wave: number) => `W${(Math.ceil(wave / 10) * 10).toLocaleString()}`;
+export const aboutWave = (wave: number) => `W${(Math.ceil(wave / 10) * 10).toLocaleString('en-US')}`;
 
 // A line on a stat the run takes to its max.
 export const freeFillText = (stat: string, wave: number) =>

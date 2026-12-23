@@ -23,7 +23,7 @@ import type { WebWorkerMLCEngine } from '@mlc-ai/web-llm';
 import { AI_MODELS, CONTEXT_TOKENS, modelByKey } from './aiModels';
 import type { AiModel } from './aiModels';
 import {
-    accountSummary, bestUpgrades, farmTiersReport, guardianReport, labBoostsReport, levelsOf, runsReport, shardPlanReport, tierOutlook,
+    COINS_ONLY, accountSummary, bestUpgrades, farmTiersReport, guardianReport, labBoostsReport, levelsOf, runsReport, shardPlanReport, tierOutlook,
     tournamentOutlook, whatIfChanges,
 } from './aiTools';
 import type { AiAccount, AiChangeAsk, AiCurrency, AiRunKind, AiTourneySettings, ToolResult } from './aiTools';
@@ -244,7 +244,7 @@ export function quickRoute(q: string): RouteChoice | null {
     if (/^(hi|hey|hello|thanks|thank you|ty)\b[\s!.?]*$/.test(l)) return { ...base, runs: 'any' };
     if (/^what tier am i (on|at)\b/.test(l)) return { ...base, runs: 'any' };
     const cur = (['stones', 'medals', 'gems', 'bits'] as const).find(c => new RegExp(`\\b${c.slice(0, -1)}s?\\b`).test(l));
-    if (cur && /\b(spend|use|buy|go|upgrade|put)\b/.test(l) && !/\bshards?\b/.test(l)) return { ...base, tool: 'upgrades', currency: cur, goal: base.runs === 'tournament' ? 'waves' : 'default' };
+    if (cur && currenciesNamed(l).length < 2 && /\b(spend|use|buy|go|upgrade|put)\b/.test(l) && !/\bshards?\b/.test(l)) return { ...base, tool: 'upgrades', currency: cur, goal: base.runs === 'tournament' ? 'waves' : 'default' };
     if (/\b(cannon|armor|generator|core|module) shards?\b/.test(l)) return { ...base, tool: 'shard_plan', search: (/\b(cannon|armor|generator|core)\b/.exec(l) ?? [''])[0], runs: 'any' };
     if (/\bboost/.test(l) && /\blabs?\b/.test(l)) return { ...base, tool: 'lab_boosts', runs: 'any' };
     if (/\b(which|best|what) tier\b.*\bfarm\b/.test(l)) return { ...base, tool: 'farm_tier', runs: 'any' };
@@ -295,6 +295,12 @@ function checked(r: Route, q: string): Route {
         const kept = out.changes.filter(c => wordsOf(c.upgrade).some(w => w !== '+' && asked.has(w)));
         out.changes = kept.length ? kept : out.changes.slice(-1);
     }
+    // "How to survive better in my last T12 run" (a player report, 2026-11-15)
+    // asks what to upgrade; the run itself is looked at too (lookUp).
+    if (out.tool === 'runs' && HOW_BETTER.test(q)) {
+        out.tool = 'upgrades';
+        if (out.goal === 'default') out.goal = /surviv|alive|dying|last longer/i.test(q) ? 'survival' : 'waves';
+    }
     // Which tier to farm, and Guardian chips: their own tools.
     if (/\b(which|best|what) tier\b.*\bfarm|\bfarm\b.*\b(which|best|what) tier\b|\btier\b.*\b(most|more) coins\b/i.test(q) && !/\bt(?:ier)?\s?\d/i.test(q)) {
         out.tool = 'farm_tier';
@@ -318,6 +324,9 @@ function checked(r: Route, q: string): Route {
         out.tool = 'upgrades';
         out.currency = named;
     }
+    // Several to spend ("in term of stones, coins and labs investments", a
+    // player report 2026-12-22, got the stone picks alone): every currency.
+    if (out.tool === 'upgrades' && !out.budget && currenciesNamed(q).length > 1) out.currency = 'any';
     // "What should I research next in the labs": lab research (the 8B kept
     // the currency "any").
     if (out.tool === 'upgrades' && out.currency === 'any' && !named && /\bresearch\b|\blabs?\b/i.test(q) && out.goal === 'default') {
@@ -360,7 +369,69 @@ function checked(r: Route, q: string): Route {
         out.tool = 'guide';
         out.search ||= q;
     }
+    if (out.tool === 'what_if') out.changes = out.changes.flatMap(c => asNamed(c, q)).slice(0, 4);
     return out;
+}
+
+const HOW_BETTER = /\bhow (?:to|do i|can i|could i|should i)\b[^.?!]*\b(surviv\w*|improve|(?:do|perform) better|last longer|(?:get|go) further|push|stay alive|stop dying)\b/i;
+
+// The currencies a question names to spend, "labs" for research. The one
+// they want more of ("to earn more coins", "my stones income") isn't.
+function currenciesNamed(q: string): string[] {
+    const spend = q.toLowerCase()
+        .replace(/\b(?:more|earn|earning|extra|increase|increasing)(?: my| more)? (?:stones?|coins?|medals?|gems?|bits?)\b/g, ' ')
+        .replace(/\b(?:stones?|coins?|medals?|gems?|bits?) (?:income|(?:per|an|a) (?:hour|run|day|week))\b/g, ' ');
+    return ['stone', 'coin', 'medal', 'gem', 'bit', 'lab'].filter(c => new RegExp(`\\b${c}s?\\b`).test(spend));
+}
+
+// A name as it is, inside a pattern.
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// A UW change as the question names it: its stat ("GT/DW cooldown") when the
+// model left it out, and the seconds or levels it goes to ("to 120s", "from
+// 16 to 19"), which small models turn into "max" or "level 120" (player
+// reports, 2026-12-18). Read from the words after the UW's own name, up to
+// the next UW ("GT/DW cooldown" is both's), or "the cooldown of GT"; from the
+// whole question when it names no UW (a follow-up: "cooldown only"). Labs,
+// UW+ and other upgrades stay as the model wrote them.
+const CLEAR_STATS: [string, RegExp][] = [
+    ['Cooldown', /\b(?:cool ?downs?|cds?)\b/i], ['Duration', /\bdurations?\b/i], ['Quantity', /\bquantity\b/i], ['Angle', /\bangle\b/i],
+];
+const TO_SECONDS = /\bto\s+(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)\b/i;
+const FROM_TO = /\bfrom\s+(?:level |lvl |lv\.? ?)?(\d{1,3})\s*(?:to|→|->)\s*(?:level |lvl |lv\.? ?)?(\d{1,3})\b(?!\s*(?:s|secs?|seconds?)\b)/i;
+const UW_MENTION = new RegExp(`\\b(?:${UWS.flatMap(u => [escape(u.n), u.a]).join('|')})\\b(?!\\+)`, 'gi');
+
+// The words that go with a UW: the ones after its name (or after the group
+// it's listed in), and an "X of" right before it. null: it isn't named.
+function wordsFor(uw: typeof UWS[number], q: string): { after: string; before: string } | null {
+    const at = [...q.matchAll(UW_MENTION)].map(m => ({ name: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
+    const i = at.findIndex(m => m.name === uw.a.toLowerCase() || m.name === uw.n.toLowerCase());
+    if (i < 0) return null;
+    const joined = (k: number) => k + 1 < at.length && /^(?:[\s/,&+]|and|or)*$/i.test(q.slice(at[k].to, at[k + 1].from));
+    let [first, last] = [i, i];
+    while (joined(last)) last++;
+    while (first > 0 && joined(first - 1)) first--;
+    const before = q.slice(first > 0 ? at[first - 1].to : 0, at[first].from);
+    return {
+        after: q.slice(at[last].to, at[last + 1]?.from ?? q.length),
+        before: /\S+ (?:of|on|for) (?:my |the |both |both my )?$/i.exec(before)?.[0] ?? '',
+    };
+}
+
+function asNamed(c: AiChangeAsk, question: string): AiChangeAsk[] {
+    const words = wordsOf(c.upgrade);
+    const uw = UWS.find(u => wordsOf(u.n).every(w => words.includes(w)));
+    // "… duration lab" is a lab; a bot's own cooldown isn't the UW's.
+    if (!uw || ['+', 'plus', 'lab', 'research'].some(w => words.includes(w)) || /\b(?:cooldown|duration)s? labs?\b/i.test(question)) return [c];
+    const q = question.replace(/\b(?:\w+ bot|gb)(?:'s)? (?:cool ?downs?|cds?|durations?)\b/gi, 'bot');
+    const { after, before } = wordsFor(uw, q) ?? { after: q, before: '' };
+
+    const has = uw.s.map(([name]) => name as string);
+    const named = has.some(n => wordsOf(n).every(w => words.includes(w)));
+    const stats = named ? [] : CLEAR_STATS.filter(([n, re]) => has.includes(n) && (re.test(after) || re.test(before))).map(([n]) => n.toLowerCase());
+    const [seconds, levels] = [TO_SECONDS.exec(after), FROM_TO.exec(after)];
+    const level = seconds ? `${seconds[1]}s` : levels ? `${levels[1]} → ${levels[2]}` : c.level;
+    return (stats.length ? stats.map(stat => `${c.upgrade} ${stat}`) : [c.upgrade]).map(upgrade => ({ upgrade, level }));
 }
 
 // Asking a price: "cost", or "how much / how many … to max / level / buy".
@@ -370,7 +441,6 @@ const SPEND_WORDS = /\b(what|which|where) should\b|\bspend\b|\bbuy\b|\bnext\b|\b
 
 // The game's things by name: UWs (short names too), UW+, unique modules,
 // and the kinds of upgrade.
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const GAME_THINGS = new RegExp(`\\b(${[
     ...UWS.flatMap(u => [u.n, u.a, u.up]),
     ...Object.values(UNIQUE_MODULES).flat().map(([name]) => name),
@@ -415,7 +485,7 @@ function namedWorkshop(q: string): string[] {
 
 const routeText = (r: RouteChoice) => [
     r.tool,
-    r.tool === 'upgrades' && `${r.currency}${r.goal !== 'default' ? `, goal ${r.goal}` : ''}${r.runs !== 'any' ? `, ${r.runs} runs` : ''}${r.budget ? `, budget ${r.budget.toLocaleString()}` : ''}`,
+    r.tool === 'upgrades' && `${r.currency}${r.goal !== 'default' ? `, goal ${r.goal}` : ''}${r.runs !== 'any' ? `, ${r.runs} runs` : ''}${r.budget ? `, budget ${r.budget.toLocaleString('en-US')}` : ''}`,
     r.tool === 'what_if' && r.changes.map(c => `${c.upgrade} → ${c.level}`).join('; '),
     (r.tool === 'levels' || r.tool === 'guide') && r.search && `"${r.search}"`,
     r.tool === 'runs' && r.runs,
@@ -446,7 +516,9 @@ export function lookUp(route: Route, question: string, ctx: AiContext): ToolResu
             // Coins an hour or farming: which tier earns the most, too.
             const farming = route.goal === 'coins' && route.currency === 'any' && !route.budget && route.runs !== 'tournament'
                 && /\b(hour|hr|farm(ing)?)\b/i.test(question);
-            return farming ? [picks, farmTiersReport(account)] : [picks];
+            // "… in my last T12 run": that run too.
+            const lastRun = /\b(my|the) (last|latest|most recent)\b[^.?!]{0,12}\bruns?\b/i.test(question);
+            return [picks, ...(farming ? [farmTiersReport(account)] : []), ...(lastRun ? [runsReport(account, route.runs)] : [])];
         }
         case 'what_if': {
             const asks = route.changes.length ? route.changes : [{ upgrade: question, level: 'max' }];
@@ -454,9 +526,20 @@ export function lookUp(route: Route, question: string, ctx: AiContext): ToolResu
             const tourney = route.runs === 'tournament' ? ctx.tourney : undefined;
             const each = asks.length > 1 ? asks.map(a => whatIfChanges(account, [a], tourney)) : [];
             const together = whatIfChanges(account, asks, tourney);
-            return asks.length > 1
+            // Lining coin bonuses up ("a 1:1 GB sync") isn't modeled (engine/farming.ts).
+            if (/\bsync/i.test(question)) {
+                together.text += '\nTowerForge counts how much each coin bonus is on by itself, not how they line up: what a sync adds isn\'t in these numbers.';
+            }
+            const looked = asks.length > 1
                 ? [...each.map((r, i) => ({ ...r, title: `What If — ${asks[i].upgrade}` })), { ...together, title: 'What If — all together' }]
                 : [together];
+            // "… make T12 better than T11?": the tiers side by side too.
+            if (!tourney && /\bt(?:ier)?\s?\d/i.test(question) && /\bfarm/i.test(question)) {
+                const tiers = farmTiersReport(account);
+                looked.push({ ...tiers, text: `${tiers.text}\nThese tiers are compared without the upgrades above.`
+                    + (together.text.includes(COINS_ONLY) ? ' TowerForge gives those the same share of extra coins on every tier, so they don\'t change which tier is best.' : '') });
+            }
+            return looked;
         }
         case 'levels':
             return [levelsOf(account, route.search || question)];

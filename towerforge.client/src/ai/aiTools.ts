@@ -14,6 +14,8 @@
 //   • labBoostsReport — the Labs page's Lab boosts and lab times;
 //   • shardPlanReport — Modules → Shard plan, per type.
 //  What If also has the What If page's tournament mode.
+//  Numbers are always written the English way (2,844): on a German browser
+//  the model read "2.844 stones" as under three (player reports, 2026-12-18).
 //  Pure functions — no store imports.
 // ============================================================
 
@@ -49,7 +51,7 @@ import { labTimerLeft } from '../engine/labTimer';
 import { planTypeShards } from '../engine/shardPlan';
 import { buildRunModel, projectRun, runSettingsFromCards } from '../engine/runCoins';
 import { labFinishAt } from '../engine/labTimer';
-import { LABS, MAX_TIER, RELICS, UWS, UW_UNLOCK_COSTS, presetLabel } from '../constants/gameData';
+import { LABS, MAX_TIER, RELICS, UWS, UW_UNLOCK_COSTS, presetLabel, uwStatValues } from '../constants/gameData';
 import { VAULT_SECTIONS } from '../constants/vaultData';
 import { vaultKeys, vaultLevel } from '../engine/vault';
 import { activeChips } from '../engine/guardian';
@@ -104,10 +106,10 @@ export function accountSummary(s: AiAccount, now = Date.now(), tourney?: AiTourn
         + `${p.currentLeague && p.currentLeague !== p.league ? ` (this week: ${p.currentLeague})` : ''}.`);
     const best = Object.entries(s.tierWaves ?? {}).map(([t, w]) => [Number(t), Number(w)] as const)
         .filter(([, w]) => w > 0).sort((a, b) => b[0] - a[0]).slice(0, 4);
-    if (best.length) lines.push(`Best waves: ${best.map(([t, w]) => `T${t} W${w.toLocaleString()}`).join(', ')}.`);
+    if (best.length) lines.push(`Best waves: ${best.map(([t, w]) => `T${t} W${w.toLocaleString('en-US')}`).join(', ')}.`);
     const income = incomeSummary(s.incomeLog ?? []);
     if (income?.windowDays) {
-        const amount = (v: number) => (v >= 1e4 ? formatGameNumber(v) : Math.round(v).toLocaleString());
+        const amount = (v: number) => (v >= 1e4 ? formatGameNumber(v) : Math.round(v).toLocaleString('en-US'));
         const earned = income.rows.filter(r => r.perDay).map(r => `${r.label} ${amount(r.perDay!)}`);
         lines.push(`Earned per day over the last ${income.windowDays.toFixed(1)} d (the game's counters between imports): ${earned.join(', ')}.`);
         const spent = income.rows.filter(r => r.spentPerDay).map(r => `${r.label} ${amount(r.spentPerDay!)}`);
@@ -115,12 +117,14 @@ export function accountSummary(s: AiAccount, now = Date.now(), tourney?: AiTourn
     }
 
     const c = s.currencies;
-    if (c) lines.push(`Holding: ${num(c.coins)} coins, ${c.stones.toLocaleString()} stones, ${c.gems.toLocaleString()} gems, `
-        + `${c.medals.toLocaleString()} medals, ${c.bits.toLocaleString()} bits.`);
+    if (c) lines.push(`Holding: ${num(c.coins)} coins, ${c.stones.toLocaleString('en-US')} stones, ${c.gems.toLocaleString('en-US')} gems, `
+        + `${c.medals.toLocaleString('en-US')} medals, ${c.bits.toLocaleString('en-US')} bits.`);
 
     const uws = UWS.filter(u => s.uwData.data[u.a]?.own).map(u => {
         const d = s.uwData.data[u.a]!;
-        const stats = u.s.map(([name, max], i) => `${name} ${d.sv[i] ?? 1}/${max}`).join(', ');
+        // Cooldowns in seconds too: players talk in those ("mine is 150s").
+        const stats = u.s.map(([name, max], i) => `${name} ${d.sv[i] ?? 1}/${max}`
+            + `${name === 'Cooldown' ? ` = ${uwStatValues(u.a, i)[(d.sv[i] ?? 1) - 1] ?? '?'}` : ''}`).join(', ');
         const plus = d.upOwn ? `; ${u.up} (UW+) ${(d.upLvl ?? 0) + 1}/${u.upMax + 1}` : '';
         return `${u.n} (${stats}${plus})`;
     });
@@ -177,7 +181,7 @@ export function accountSummary(s: AiAccount, now = Date.now(), tourney?: AiTourn
         const maxed = labs.filter(([n, max]) => (s.labData[n] ?? 0) >= max).length;
         const key = KEY_LABS.flatMap(n => {
             const max = labs.find(([x]) => x === n)?.[1];
-            return max ? [`${n} ${s.labData[n]}/${max}`] : [];
+            return max ? [`${n} ${s.labData[n]}/${max}${(s.labData[n] ?? 0) >= max ? ' (maxed)' : ''}`] : [];
         });
         lines.push(`Labs: ${labs.length} researched, ${maxed} maxed${key.length ? `; ${key.join(', ')}` : ''}.`);
     }
@@ -198,7 +202,7 @@ export function accountSummary(s: AiAccount, now = Date.now(), tourney?: AiTourn
     const bought = VAULT_SECTIONS.flatMap(sec => sec.upgrades).filter(u => vaultLevel(vault, u) > 0);
     if (bought.length) {
         const maxedV = bought.filter(u => vaultLevel(vault, u) >= u.costs.length).length;
-        lines.push(`Vault: ${bought.length} upgrades bought (${maxedV} maxed), ${vaultKeys(vault).spent.toLocaleString()} keys spent: `
+        lines.push(`Vault: ${bought.length} upgrades bought (${maxedV} maxed), ${vaultKeys(vault).spent.toLocaleString('en-US')} keys spent: `
             + `${bought.map(u => `${u.name} ${vaultLevel(vault, u) >= u.costs.length ? 'max' : `${vaultLevel(vault, u)}/${u.costs.length}`}`).join(', ')}.`);
     }
     const chips = activeChips(s.guardianData, setup.activePreset);
@@ -210,7 +214,7 @@ export function accountSummary(s: AiAccount, now = Date.now(), tourney?: AiTourn
     if (runs.length) {
         lines.push(`Recent runs (newest first): ${runs.map(r => {
             const by = killedBy(r);
-            return `${r.tournament ? 'tournament' : `T${r.tier}`} W${r.wave.toLocaleString()}`
+            return `${r.tournament ? 'tournament' : `T${r.tier}`} W${r.wave.toLocaleString('en-US')}`
                 + `${by ? `, killed by ${by}` : by === null ? ', ended early' : ''}`
                 + `${!r.tournament && r.coinsPerHour ? `, ${num(r.coinsPerHour)} coins/h` : ''}`;
         }).join('; ')}.`);
@@ -280,7 +284,7 @@ function holdLine(s: AiAccount, cur: OptCurrency, picks: OptCandidate[]): string
 // A price against what's held, said outright (a small model reads "costs
 // 50, you hold 160" as short).
 const enoughText = (cost: number, have: number, unit: string) =>
-    `you hold ${have.toLocaleString()}, ${have >= cost ? 'enough for it' : `${(cost - have).toLocaleString()} ${unit} short`}`;
+    `you hold ${have.toLocaleString('en-US')}, ${have >= cost ? 'enough for it' : `${(cost - have).toLocaleString('en-US')} ${unit} short`}`;
 
 // What the Optimizer leaves out for a currency — the note the Optimizer
 // page shows (engine/unlocks.ts): a new UW or bot isn't ranked.
@@ -336,7 +340,7 @@ function scoredOn(s: AiAccount, ask: UpgradeAsk): { account: AiAccount; note: st
         if (idx < 0) return { account: s, note: 'There are no tournament runs saved yet, so these are scored on the run chosen on the Optimizer page.' };
         const t = ask.tourney;
         const account: AiAccount = { ...s, ...withTournamentBuild(s, t?.preset, t?.loadout), battleReportText: '', battleReportChoice: idx };
-        return { account, note: `Scored for tournaments: on your tournament runs (newest: W${s.importedBattles[idx].wave.toLocaleString()}), with the tournament build set on the Tournament page.` };
+        return { account, note: `Scored for tournaments: on your tournament runs (newest: W${s.importedBattles[idx].wave.toLocaleString('en-US')}), with the tournament build set on the Tournament page.` };
     }
     if (ask.runs === 'campaign' && chosen?.tournament) {
         const idx = defaultBattleIndex(s.importedBattles);
@@ -356,7 +360,7 @@ function rowWaves(rows: OptCandidate[], models: GoalModels, inOrder: boolean): n
     return inOrder ? gains(rows).map(g => g.waves) : rows.map(c => gains([c])[0].waves);
 }
 
-const amountText = (cur: OptCurrency, v: number) => (cur === 'coins' ? num(v) : Math.round(v).toLocaleString());
+const amountText = (cur: OptCurrency, v: number) => (cur === 'coins' ? num(v) : Math.round(v).toLocaleString('en-US'));
 
 const wavesText = (w: number) => `${w >= 0 ? '+' : '−'}${Math.abs(w) >= 10 ? Math.round(Math.abs(w)) : Math.abs(w).toFixed(1)} waves`;
 
@@ -435,9 +439,11 @@ export function bestUpgrades(s: AiAccount, currency: AiCurrency, goalWanted?: st
         const hold = holdLine(s, cur, picks);
         if (hold) parts.push(hold);
         // Costs compared by the site: small models misread K, M, B, T, q, Q…
-        const priced = picks.filter(c => c.cost > 0 && c.costKnown !== false);
+        // A lab's cost is its research time (its `cost` only stands in for the level).
+        const price = (c: OptCandidate) => (c.costType === 'research' ? c.hours ?? 0 : c.cost);
+        const priced = picks.filter(c => price(c) > 0 && c.costKnown !== false);
         if (priced.length > 1) {
-            const cheap = [...priced].sort((a, b) => a.cost - b.cost);
+            const cheap = [...priced].sort((a, b) => price(a) - price(b));
             // Worded so that echoing it reads naturally ("Cheapest first:" was quoted as a list).
             parts.push(`In order of cost, lowest first: ${cheap.map(c => `${c.label} ${c.subLabel} (${costText(c)})`).join('; ')}.`);
         }
@@ -521,15 +527,63 @@ export function missingUw(s: AiAccount, words: string): string | null {
         if (namesUw && !d?.own) {
             const next = UW_UNLOCK_COSTS[UWS.filter(x => s.uwData.data[x.a]?.own).length];
             return `${u.n} isn't unlocked on this account yet: you don't own it, so it adds nothing until you unlock it.`
-                + (next ? ` Your next Ultimate Weapon costs ${next.toLocaleString()} stones: ${enoughText(next, s.currencies?.stones ?? 0, 'stones')}.` : '');
+                + (next ? ` Your next Ultimate Weapon costs ${next.toLocaleString('en-US')} stones: ${enoughText(next, s.currencies?.stones ?? 0, 'stones')}.` : '');
         }
     }
     return null;
 }
 
-// "max", "+5", "next", "20" → a level for the target.
+// What a stat is worth at each level, for the ones counted in seconds
+// (Ultimate Weapon and bot Cooldown and Duration); null for the rest.
+function secondsOf(t: UpgradeTarget): { at: (level: number) => number; first: number } | null {
+    const [name, i] = t.key.split('|');
+    if (t.kind !== 'uw' && t.kind !== 'bot') return null;
+    const uw = t.kind === 'uw' ? UWS.find(u => u.a === name) : undefined;
+    const bot = t.kind === 'bot' ? BOTS_CONFIG.find(b => b.name === name)?.stats[Number(i)] : undefined;
+    const values = uw ? uwStatValues(uw.a, Number(i)) : bot?.values;
+    if (!values?.length || !values.every(v => /^[\d.]+s$/.test(v))) return null;
+    // A bot's level 0 is its unlocked value; a UW starts at level 1.
+    return { at: level => parseFloat(level < 1 ? bot?.lv0 ?? values[0] : values[Math.min(level, values.length) - 1]), first: uw ? 1 : 0 };
+}
+
+// "120s", "cooldown 120 sec", "150s → 120s": the seconds asked for (the last).
+const secondsIn = (level: string): number | null => {
+    const all = [...level.matchAll(/(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)\b/gi)];
+    return all.length ? Number(all[all.length - 1][1]) : null;
+};
+const SPAN = /→|->/;
+
+// The first level that reaches those seconds: a cooldown goes down as its
+// level goes up, a duration up. Past its limit: the last level.
+function levelAtSeconds(t: UpgradeTarget, seconds: number): number | null {
+    const v = secondsOf(t);
+    if (!v) return null;
+    const down = v.at(t.max) < v.at(v.first);
+    for (let lv = v.first; lv <= t.max; lv++) if (down ? v.at(lv) <= seconds : v.at(lv) >= seconds) return lv;
+    return t.max;
+}
+
+// Which of a UW's stats a level means when none was named: "120s" is the
+// stat that can be 120 s, "from 16 to 19" the one at level 16 now.
+function meantStats(found: UpgradeTarget[], level: string): UpgradeTarget[] {
+    if (found.length < 2) return found;
+    const from = SPAN.test(level) ? /\d+(?:\.\d+)?/.exec(level) : null;
+    const seconds = secondsIn(level);
+    const fits = found.filter(t => {
+        if (seconds === null) return !!from && t.current === Number(from[0]);
+        const v = secondsOf(t);
+        if (!v || (from && v.at(t.current) !== Number(from[0]))) return false;
+        const [a, b] = [v.at(v.first), v.at(t.max)];
+        return seconds >= Math.min(a, b) && seconds <= Math.max(a, b);
+    });
+    return fits.length ? fits : found;
+}
+
+// "max", "+5", "next", "20", "16 → 19", "120s" → a level for the target.
 export function levelFor(t: UpgradeTarget, level: string): number | null {
-    const l = level.trim().toLowerCase();
+    const seconds = secondsIn(level);
+    if (seconds !== null) return levelAtSeconds(t, seconds);
+    const l = (level.split(SPAN).pop() ?? '').trim().toLowerCase();
     if (!l || l === 'max' || l === 'maxed' || l === 'maximum') return t.max;
     if (l === 'next') return Math.min(t.max, t.current + 1);
     const rel = /^\+\s*(\d+)$/.exec(l);
@@ -543,18 +597,21 @@ export function levelsOf(s: AiAccount, query: string): ToolResult {
     const targets = upgradeTargets(snapshotFromState(s));
     const found = findTargets(targets, query);
     const text = found.length
-        ? found.map(t => `${t.label} (${t.group}): level ${t.current} of ${t.max}`).join('\n')
+        ? found.map(t => `${t.label} (${t.group}): level ${t.current} of ${t.max}${secondsOf(t) ? ` (${secondsOf(t)!.at(t.current)}s)` : ''}`).join('\n')
         : `No upgrade on this account matches "${query}".`;
     return { title: 'Current levels', text };
 }
 
 // ── What If ───────────────────────────────────────────────────
+// In What If's headline when only coins change (then every tier gains alike).
+export const COINS_ONLY = "it doesn't change damage or survival";
+
 export interface AiChangeAsk { upgrade: string; level: string }
 
 const COSTS: [OptCurrency, (v: number) => string][] = [
-    ['coins', v => `${num(v)} coins`], ['stones', v => `${v.toLocaleString()} stones`],
-    ['research', v => `${formatLabTime(v)} of research`], ['medals', v => `${v.toLocaleString()} medals`],
-    ['shards', v => `${num(v)} Module Shards`], ['bits', v => `${v.toLocaleString()} bits`],
+    ['coins', v => `${num(v)} coins`], ['stones', v => `${v.toLocaleString('en-US')} stones`],
+    ['research', v => `${formatLabTime(v)} of research`], ['medals', v => `${v.toLocaleString('en-US')} medals`],
+    ['shards', v => `${num(v)} Module Shards`], ['bits', v => `${v.toLocaleString('en-US')} bits`],
 ];
 const costsText = (c: Costs) => COSTS.filter(([k]) => (c[k] ?? 0) > 0).map(([k, f]) => f(c[k]!)).join(', ') || 'free';
 
@@ -598,13 +655,26 @@ export function whatIfChanges(s: AiAccount, asks: AiChangeAsk[], tourney?: AiTou
         if (missing) { notes.push(missing); continue; }
         const found = findTargets(targets, ask.upgrade);
         if (!found.length) { notes.push(`Couldn't find "${ask.upgrade}" on this account.`); continue; }
-        for (const t of found) {
+        const seconds = secondsIn(ask.level);
+        for (const t of meantStats(found, ask.level)) {
             const lv = levelFor(t, ask.level);
+            const inSeconds = secondsOf(t);
             if (lv === null) { notes.push(`Didn't understand level "${ask.level}" for ${t.label}.`); continue; }
+            if (inSeconds && seconds !== null && lv <= t.current && seconds !== inSeconds.at(t.max)) {
+                notes.push(`${t.label} is already ${inSeconds.at(t.current)}s (level ${t.current} of ${t.max}).`);
+                continue;
+            }
             if (lv === t.current) { notes.push(`${t.label} is already level ${t.current}${t.current === t.max ? ' (max)' : ''}.`); continue; }
             changes.push({ kind: t.kind, key: t.key, level: lv });
             picked.push(t);
-            notes.push(`${t.label}: ${t.current} → ${lv} (max ${t.max}), costs ${costsText(changeCost(base, t, lv))}.`);
+            const shorter = !!inSeconds && inSeconds.at(lv) < inSeconds.at(t.current);
+            notes.push(`${t.label}: ${t.current} → ${lv} (max ${t.max})`
+                + `${inSeconds ? `, ${inSeconds.at(t.current)}s → ${inSeconds.at(lv)}s${shorter ? ' (more levels, shorter cooldown)' : ''}` : ''}`
+                + `, costs ${costsText(changeCost(base, t, lv))}.`);
+            const limit = inSeconds?.at(t.max);
+            if (limit !== undefined && seconds !== null && lv === t.max && (shorter ? limit > seconds : limit < seconds)) {
+                notes.push(`${t.label} can't reach ${seconds}s: ${limit}s is its limit, at level ${t.max}.`);
+            }
         }
     }
     // Nothing to try (a UW not owned): that is the answer, so it's the headline.
@@ -613,12 +683,14 @@ export function whatIfChanges(s: AiAccount, asks: AiChangeAsk[], tourney?: AiTou
     const out: string[] = [];
     // One sentence to quote (small models copy numbers best from a sentence).
     const asked = (a: AiChangeAsk) => (/^\+\s*\d+$/.test(a.level.trim()) ? `${a.upgrade} ${a.level.trim()} levels`
-        : /\d/.test(a.level) ? `${a.upgrade} to level ${/\d+/.exec(a.level)![0]}` : `maxing ${a.upgrade}`);
+        : secondsIn(a.level) !== null ? `${a.upgrade} to ${secondsIn(a.level)}s`
+        : /\d/.test(a.level) ? `${a.upgrade} to level ${/\d+/.exec(a.level.split(SPAN).pop()!)?.[0] ?? '?'}` : `maxing ${a.upgrade}`);
     // One upgrade: where it is now, first, in the sentence the answer quotes
     // (a player report, 2026-11-09: "the Coins/Wave Lab is maxed" when it
     // was 21 of 99 — the question said the workshop's was maxed).
     const one = picked.length === 1 ? picked[0] : null;
-    const where = one ? `${one.label} is level ${one.current} of ${one.max} now${one.current < one.max ? ', not maxed' : ''}. ` : '';
+    const oneSeconds = one ? secondsOf(one) : null;
+    const where = one ? `${one.label} is level ${one.current} of ${one.max}${oneSeconds ? ` (${oneSeconds.at(one.current)}s)` : ''} now${one.current < one.max ? ', not maxed' : ''}. ` : '';
     const asked0 = asks.map(asked).join(' and ');
     const what = where ? `${where}${asked0.charAt(0).toUpperCase()}${asked0.slice(1)}` : asked0;
     const cost = costsText(r.costs);
@@ -631,23 +703,26 @@ export function whatIfChanges(s: AiAccount, asks: AiChangeAsk[], tourney?: AiTou
         const c = r.coinsHour!;
         const gain = c.from > 0 ? (c.to / c.from - 1) * 100 : 0;
         out.push(gain >= 0.005
-            ? `Headline: ${what} gives ${pct(gain)} coins an hour (${num(c.from)} → ${num(c.to)}); it doesn't change damage or survival. It costs ${cost}.`
-            : `Headline: ${what} adds no coins an hour that TowerForge can measure (${num(c.from)} an hour now), and it doesn't change damage or survival. It costs ${cost}.`);
+            ? `Headline: ${what} gives ${pct(gain)} coins an hour (${num(c.from)} → ${num(c.to)}); ${COINS_ONLY}. It costs ${cost}.`
+            : `Headline: ${what} adds no coins an hour that TowerForge can measure (${num(c.from)} an hour now), and ${COINS_ONLY}. It costs ${cost}.`);
     } else if (r.waves && !flat) {
-        out.push(`Headline: ${what} gives about ${r.waves.gained >= 0 ? '+' : ''}${r.waves.gained.toFixed(1)} ${inTourney ? 'tournament waves this week' : 'waves'} (runs end around W${r.waves.from.toLocaleString()} now, W${r.waves.to.toLocaleString()} after). It costs ${cost}.`);
+        out.push(`Headline: ${what} gives about ${r.waves.gained >= 0 ? '+' : ''}${r.waves.gained.toFixed(1)} ${inTourney ? 'tournament waves this week' : 'waves'} (runs end around W${r.waves.from.toLocaleString('en-US')} now, W${r.waves.to.toLocaleString('en-US')} after). It costs ${cost}.`);
     } else if (r.waves) {
-        out.push(`Headline: ${what} doesn't change where your runs end (about +0.0 waves; they end around W${r.waves.from.toLocaleString()}): it gives ${pct(r.damagePct)} damage`
+        out.push(`Headline: ${what} doesn't change where your runs end (about +0.0 waves; they end around W${r.waves.from.toLocaleString('en-US')}): it gives ${pct(r.damagePct)} damage`
             + `${r.survivalPct !== null ? ` and ${pct(r.survivalPct)} survival` : ''}. It costs ${cost}.`);
     } else {
         out.push(`Headline: ${what} gives ${pct(r.survivalPct ?? r.damagePct)} ${r.survivalPct !== null ? 'survival' : 'damage'}. It costs ${cost}.`);
     }
+    // Coins gained besides: in the headline too, or a farming question gets waves alone.
+    const coinGain = !coinsOnly && r.coinsHour && r.coinsHour.from > 0 ? (r.coinsHour.to / r.coinsHour.from - 1) * 100 : 0;
+    if (Math.abs(coinGain) >= 1) out[0] += ` Coins an hour change by ${pct(coinGain)} (${num(r.coinsHour!.from)} → ${num(r.coinsHour!.to)}).`;
     // eHP runs end when enemies out-damage the tower's health (Run Length on attack).
     if (build === 'eHP' && (!r.waves || flat) && Math.abs(r.damagePct) >= 0.05 && Math.abs(r.survivalPct ?? 0) < 0.05) {
         out.push(`Why: with an eHP build, TowerForge measures how far runs go by survival (they end when enemies out-damage your health), so damage alone doesn't move it (this adds ${pct(r.damagePct)} damage).`);
     }
     out.push(...notes, ...r.freeNotes, inTourney
-        ? `Details (tournaments: the tournament build set on the Tournament page, this week's battle conditions ticked there; damage measured on your tournament run that ended at W${report?.wave.toLocaleString() ?? '?'}):`
-        : `Details (campaign runs; damage measured on your T${report?.tier ?? '?'} run that ended at W${report?.wave.toLocaleString() ?? '?'}):`);
+        ? `Details (tournaments: the tournament build set on the Tournament page, this week's battle conditions ticked there; damage measured on your tournament run that ended at W${report?.wave.toLocaleString('en-US') ?? '?'}):`
+        : `Details (campaign runs; damage measured on your T${report?.tier ?? '?'} run that ended at W${report?.wave.toLocaleString('en-US') ?? '?'}):`);
     out.push(`All damage ${pct(r.damagePct)}.`);
     if (build === 'Glass Cannon') out.push(`Push (flat damage + level skip) ${pct(r.pushPct)}.`);
     if (r.spread) out.push(`Run to run: ${r.spread.min.toFixed(1)} to ${r.spread.max.toFixed(1)} waves across the last ${r.spread.runs} runs.`);
@@ -685,7 +760,7 @@ export function tournamentOutlook(s: AiAccount, sim: AiTourneySettings): ToolRes
     out.push(`Recent tournament runs: ${runs.map(r => {
         const by = killedBy(r);
         const e = s.tourneyLog?.[runKey(r)];
-        return `W${r.wave.toLocaleString()}${by ? ` (killed by ${by})` : ''}${e?.conditions.length ? ` with ${names(Object.fromEntries(e.conditions.map(k => [k, true]))).join(', ')}` : ''}`;
+        return `W${r.wave.toLocaleString('en-US')}${by ? ` (killed by ${by})` : ''}${e?.conditions.length ? ` with ${names(Object.fromEntries(e.conditions.map(k => [k, true]))).join(', ')}` : ''}`;
     }).join('; ')}.`);
     const week = names(sim.week);
     out.push(week.length
@@ -694,7 +769,7 @@ export function tournamentOutlook(s: AiAccount, sim: AiTourneySettings): ToolRes
     if (model?.settle && model.run) {
         const zero = model.settle(last, heatOf(lastLeague));
         const shift = model.settle(sim.week) - zero;
-        out.push(`Runs usually end around W${model.run.typicalWave.toLocaleString()}; with this week's conditions, around W${Math.round(model.run.typicalWave + shift).toLocaleString()} (${shift >= 0 ? '+' : ''}${shift.toFixed(1)} waves).`);
+        out.push(`Runs usually end around W${model.run.typicalWave.toLocaleString('en-US')}; with this week's conditions, around W${Math.round(model.run.typicalWave + shift).toLocaleString('en-US')} (${shift >= 0 ? '+' : ''}${shift.toFixed(1)} waves).`);
     } else if (build !== 'Glass Cannon') {
         out.push('Waves for tournaments are only estimated for Glass Cannon builds so far.');
     }
@@ -704,16 +779,16 @@ export function tournamentOutlook(s: AiAccount, sim: AiTourneySettings): ToolRes
         const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
         out.push(`Tournament history: ${recs.length} tournaments since ${day(recs[0].date)}. Waves only compare within a league. Rank 1 is the top of the bracket.`);
         for (const st of leagueStats(recs).reverse()) {
-            out.push(`- ${st.league}: ${st.count} tournaments (${day(st.first)} to ${day(st.last)}), best W${st.bestWave.toLocaleString()}, `
-                + `average of the last 10 W${Math.round(st.recentWave ?? 0).toLocaleString()}, best rank ${st.bestRank ?? '—'}, `
+            out.push(`- ${st.league}: ${st.count} tournaments (${day(st.first)} to ${day(st.last)}), best W${st.bestWave.toLocaleString('en-US')}, `
+                + `average of the last 10 W${Math.round(st.recentWave ?? 0).toLocaleString('en-US')}, best rank ${st.bestRank ?? '—'}, `
                 + `average rank of the last 10 ${st.recentRank?.toFixed(1) ?? '—'}.`);
         }
         // The best rank with its tournament (the newest when tied).
         const best = recs.filter(placed).reduce<typeof recs[number] | null>((b, r) => (!b || r.rank <= b.rank ? r : b), null);
-        if (best) out.push(`Best rank ever: ${best.rank}, in ${best.league} on ${day(best.date)} (W${best.wave.toLocaleString()}).`);
+        if (best) out.push(`Best rank ever: ${best.rank}, in ${best.league} on ${day(best.date)} (W${best.wave.toLocaleString('en-US')}).`);
         const moves = leagueMoves(recs).slice(-3).map(m => `${m.up ? 'up to' : 'down to'} ${m.to} on ${day(m.date)}`);
         if (moves.length) out.push(`Last league moves: ${moves.join('; ')}.`);
-        out.push(`Last 8 tournaments: ${recs.slice(-8).map(r => `${day(r.date)} ${r.league} W${r.wave.toLocaleString()} ${placed(r) ? `rank ${r.rank}` : '(not placed yet)'}`).join('; ')}.`);
+        out.push(`Last 8 tournaments: ${recs.slice(-8).map(r => `${day(r.date)} ${r.league} W${r.wave.toLocaleString('en-US')} ${placed(r) ? `rank ${r.rank}` : '(not placed yet)'}`).join('; ')}.`);
     }
     // Asked for more keys, the answer says this rather than guess.
     out.push('TowerForge doesn\'t know the rewards for each rank (keys and the rest), so it can\'t say how many a rank gives.');
@@ -800,7 +875,7 @@ export function runsReport(s: AiAccount, kind: AiRunKind = 'any'): ToolResult {
     const out: string[] = [`Saved runs: ${all.length} (${campaign.length} campaign, ${tourney.length} tournament). Each import adds the game's latest runs.`];
     if (s.liveRun) {
         const r = s.liveRun.report;
-        out.push(`A run was in progress at the last import: T${r.tier} W${r.wave.toLocaleString()}, ${(r.gameTimeSec / 3600).toFixed(1)} h of game time, ${formatGameNumber(r.coinsEarned)} coins, ${s.liveRun.perks} perks picked.`);
+        out.push(`A run was in progress at the last import: T${r.tier} W${r.wave.toLocaleString('en-US')}, ${(r.gameTimeSec / 3600).toFixed(1)} h of game time, ${formatGameNumber(r.coinsEarned)} coins, ${s.liveRun.perks} perks picked.`);
         const raised = s.liveRun.upgrades ?? [];
         if (raised.length) out.push(`Workshop stats raised during that run, mostly by free upgrades: ${raised.map(u => `${u.stat} ${u.from} to ${u.to}`).join(', ')}.`);
     }
@@ -840,7 +915,7 @@ export function runsReport(s: AiAccount, kind: AiRunKind = 'any'): ToolResult {
             const f = coinLines.factor[e];
             return f ? [`${FARM_EFFECT_LABELS[e]} ×${f.toFixed(f >= 10 ? 1 : 2)}`] : [];
         });
-        out.push(`Coins on the newest campaign run (T${coinRun.tier} W${coinRun.wave.toLocaleString()}): Golden Combo ${pct(coinLines.combo)}, Wave Skip ${pct(coinLines.skip)}, kill coins ${pct(coinLines.kill)}.`
+        out.push(`Coins on the newest campaign run (T${coinRun.tier} W${coinRun.wave.toLocaleString('en-US')}): Golden Combo ${pct(coinLines.combo)}, Wave Skip ${pct(coinLines.skip)}, kill coins ${pct(coinLines.kill)}.`
             + (effects.length ? ` Each bonus's average × on kill coins: ${effects.join(', ')}.` : ''));
     }
     // What blocked the enemy damage and what each weapon reached, in the game's own lines.
@@ -848,20 +923,20 @@ export function runsReport(s: AiAccount, kind: AiRunKind = 'any'): ToolResult {
         if (!run) continue;
         const reached = enemiesReachedText(run, ', ');
         const stuns = typeof run.raw?.ThunderBotStuns === 'number' ? run.raw.ThunderBotStuns : 0;
-        if (reached) out.push(`Enemies each weapon reached on the newest ${name} run (W${run.wave.toLocaleString()}): ${reached}.${stuns > 0 ? ` Thunder Bot stunned ${stuns.toLocaleString()} times.` : ''}`);
+        if (reached) out.push(`Enemies each weapon reached on the newest ${name} run (W${run.wave.toLocaleString('en-US')}): ${reached}.${stuns > 0 ? ` Thunder Bot stunned ${stuns.toLocaleString('en-US')} times.` : ''}`);
         const kills = killsBySourceText(run, ', ');
-        if (kills) out.push(`Kills on the newest ${name} run (W${run.wave.toLocaleString()}): ${kills}.`);
+        if (kills) out.push(`Kills on the newest ${name} run (W${run.wave.toLocaleString('en-US')}): ${kills}.`);
         const l = damageLayers(run);
         if (!l || l.defPct === null) continue;
         const cuts: [string, number][] = [['Chrono Field', l.chrono], ['Chain Thunder', l.chainThunder], ['Flame Bot', l.flame], ['Primordial Collapse', l.primordial], ['Negative Mass Projector', l.negativeMass], ['Defense %', l.defPct]];
-        out.push(`Damage blocked on the newest ${name} run (W${run.wave.toLocaleString()}), each a share of what reached it: ${cuts.filter(([, v]) => v >= 0.0005).map(([n, v]) => `${n} ${(v * 100).toFixed(1)}%`).join(', ')}. ${(l.landed / l.total * 100).toFixed(1)}% of all the enemy damage landed.`);
+        out.push(`Damage blocked on the newest ${name} run (W${run.wave.toLocaleString('en-US')}), each a share of what reached it: ${cuts.filter(([, v]) => v >= 0.0005).map(([n, v]) => `${n} ${(v * 100).toFixed(1)}%`).join(', ')}. ${(l.landed / l.total * 100).toFixed(1)}% of all the enemy damage landed.`);
     }
     const list = (kind === 'tournament' ? tourney : kind === 'campaign' ? campaign : all).slice(0, 12);
     out.push(`${kind === 'any' ? 'Newest runs' : `Newest ${kind} runs`}:`);
     for (const r of list) {
         const by = killedBy(r);
         const sh = damageShares(r).slice(0, 4);
-        out.push(`- ${r.date}: ${r.tournament ? 'tournament' : `T${r.tier}`} W${r.wave.toLocaleString()}`
+        out.push(`- ${r.date}: ${r.tournament ? 'tournament' : `T${r.tier}`} W${r.wave.toLocaleString('en-US')}`
             + `${by ? `, killed by ${by}` : by === null ? ', ended by the player' : ''}`
             + `${r.realTimeSec ? `, ${formatLabTime(r.realTimeSec / 3600)}` : ''}`
             + `${!r.tournament && r.coinsPerHour ? `, ${num(r.coinsPerHour)} coins/h` : ''}`
@@ -900,10 +975,10 @@ export function tierOutlook(s: AiAccount, target: number): ToolResult {
     const from = model.used.map(d => d.run.wave);
     const out = [
         // The estimate alone in the headline: given a range, the model quotes an end of it.
-        `Headline: runs on T${to} would end around W${avg.toLocaleString()}.`,
-        `From the damage and level skip of your last ${from.length} deaths on T${model.tier} (W${Math.min(...from).toLocaleString()}–W${Math.max(...from).toLocaleString()}); each death alone gives W${Math.min(...waves).toLocaleString()} to W${Math.max(...waves).toLocaleString()}.`,
+        `Headline: runs on T${to} would end around W${avg.toLocaleString('en-US')}.`,
+        `From the damage and level skip of your last ${from.length} deaths on T${model.tier} (W${Math.min(...from).toLocaleString('en-US')}–W${Math.max(...from).toLocaleString('en-US')}); each death alone gives W${Math.min(...waves).toLocaleString('en-US')} to W${Math.max(...waves).toLocaleString('en-US')}.`,
         `How: each death's basic enemy health on T${model.tier}, and the wave where T${to} enemies reach the same health. Only health is compared: enemies on higher tiers also hit harder, and coins per wave are higher.`,
-        ...model.used.map((d, i) => `- T${model.tier} W${d.run.wave.toLocaleString()} → T${to} W${waves[i].toLocaleString()}`),
+        ...model.used.map((d, i) => `- T${model.tier} W${d.run.wave.toLocaleString('en-US')} → T${to} W${waves[i].toLocaleString('en-US')}`),
     ];
     return { title: `T${model.tier} → T${to}`, text: out.join('\n') };
 }
@@ -914,8 +989,8 @@ export function tierOutlook(s: AiAccount, target: number): ToolResult {
 // cells held keep going above that, each lab being researched at its
 // boost, and how long a lab named in the question takes at each speed.
 const speedsText = (speeds: number[]) => speeds.map(v => (v > 1 ? `×${v}` : 'no boost')).join(', ');
-const cellsText = (v: number) => (v < 1e6 ? Math.round(v).toLocaleString() : num(v));
-const hoursText = (h: number) => (h === Infinity ? 'for good' : h >= 48 ? `${Math.floor(h / 24).toLocaleString()} days` : `${Math.floor(h)} hours`);
+const cellsText = (v: number) => (v < 1e6 ? Math.round(v).toLocaleString('en-US') : num(v));
+const hoursText = (h: number) => (h === Infinity ? 'for good' : h >= 48 ? `${Math.floor(h / 24).toLocaleString('en-US')} days` : `${Math.floor(h)} hours`);
 
 export function labBoostsReport(s: AiAccount, query = '', now = Date.now()): ToolResult {
     const running = (s.labsRunning ?? []).filter(l => l.lab);
@@ -977,16 +1052,16 @@ export function shardPlanReport(s: AiAccount, query = ''): ToolResult {
     const out: string[] = [];
     const top = [...plans].sort((a, b) => b.gainPct - a.gainPct)[0];
     out.push(`Headline: ${asked.length === 1 ? `your ${top.type} shards` : `of your shards, ${top.type} gain the most`}: ${slot('main', top.main)}${top.assist ? `, ${slot('assist', top.assist)}` : ''}`
-        + ` — ${top.shards.toLocaleString()} shards and ${num(top.coins)} coins for +${top.gainPct.toFixed(2)}% on the ${top.type} main effect.`);
+        + ` — ${top.shards.toLocaleString('en-US')} shards and ${num(top.coins)} coins for +${top.gainPct.toFixed(2)}% on the ${top.type} main effect.`);
     for (const p of plans) {
-        out.push(`${capital(p.type)}: ${p.saved.toLocaleString()} shards saved. Plan: ${slot('main', p.main)}${p.assist ? `; ${slot('assist', p.assist)}` : '; assist slot locked'}`
-            + ` — costs ${p.shards.toLocaleString()} shards and ${num(p.coins)} coins, +${p.gainPct.toFixed(2)}% on the main effect, ${p.left.toLocaleString()} shards left.`);
-        if (p.next) out.push(`  Save next for: ${p.next.pos} slot Lv ${p.next.from} → ${p.next.to}, ${p.next.shards.toLocaleString()} shards for +${p.next.gainPct.toFixed(2)}%.`);
+        out.push(`${capital(p.type)}: ${p.saved.toLocaleString('en-US')} shards saved. Plan: ${slot('main', p.main)}${p.assist ? `; ${slot('assist', p.assist)}` : '; assist slot locked'}`
+            + ` — costs ${p.shards.toLocaleString('en-US')} shards and ${num(p.coins)} coins, +${p.gainPct.toFixed(2)}% on the main effect, ${p.left.toLocaleString('en-US')} shards left.`);
+        if (p.next) out.push(`  Save next for: ${p.next.pos} slot Lv ${p.next.from} → ${p.next.to}, ${p.next.shards.toLocaleString('en-US')} shards for +${p.next.gainPct.toFixed(2)}%.`);
         for (const c of p.pastCap) {
-            out.push(`  The ${c.pos} slot is ${c.levels} levels past its module's rarity cap: those levels add nothing (Restore gives back ${c.shards.toLocaleString()} shards and ${num(c.coins)} coins).`);
+            out.push(`  The ${c.pos} slot is ${c.levels} levels past its module's rarity cap: those levels add nothing (Restore gives back ${c.shards.toLocaleString('en-US')} shards and ${num(c.coins)} coins).`);
         }
         if (p.best && p.best.vsPlanPct > 0.005) {
-            out.push(`  Best levels for all ${Math.round(p.best.total).toLocaleString()} ${p.type} shards (in both slots' levels and saved): main Lv ${p.best.main}, assist Lv ${p.best.assist}, +${p.best.vsPlanPct.toFixed(2)}% over the plan`
+            out.push(`  Best levels for all ${Math.round(p.best.total).toLocaleString('en-US')} ${p.type} shards (in both slots' levels and saved): main Lv ${p.best.main}, assist Lv ${p.best.assist}, +${p.best.vsPlanPct.toFixed(2)}% over the plan`
                 + `${p.best.restore.length ? ` — Restore the ${p.best.restore.join(' and ')} slot in the game first (it gives every shard and coin back), then level back up` : ''}`
                 + `${p.best.coins > 0 ? `; ${num(p.best.coins)} coins more` : ''}.`);
         }
@@ -1021,7 +1096,7 @@ export function farmTiersReport(s: AiAccount): ToolResult {
     });
     const best = rows.reduce((a, r) => (r.coinsPerHour > a.coinsPerHour ? r : a));
     const now = rows.find(r => r.tier === runLength.tier)!;
-    const row = (r: typeof rows[number]) => `T${r.tier}: runs end around W${r.wave.toLocaleString()}, ${num(r.coins)} coins a run in ${formatLabTime(r.hours)}, ${num(r.coinsPerHour)} coins an hour`;
+    const row = (r: typeof rows[number]) => `T${r.tier}: runs end around W${r.wave.toLocaleString('en-US')}, ${num(r.coins)} coins a run in ${formatLabTime(r.hours)}, ${num(r.coinsPerHour)} coins an hour`;
     const vs = best.tier === now.tier ? 'the tier you farm now' : `${((best.coinsPerHour / now.coinsPerHour - 1) * 100).toFixed(0)}% more an hour than T${now.tier}, where you farm now`;
     return {
         title: `Which tier to farm (T${tiers[0]}–T${tiers[tiers.length - 1]})`,

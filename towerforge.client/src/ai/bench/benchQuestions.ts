@@ -116,6 +116,15 @@ export const BENCH_QUESTIONS: BenchQuestion[] = [
     // Went to the notes and the 8B made up 3.72B each: What If on both skips.
     { id: 'skip-cost', q: 'How many coins will it cost to max out both of my Enemy level skips in my workshop?', accounts: ['mid', 'late'], expect: { tool: 'what_if', upgrades: ['enemy atk level skip', 'enemy hp level skip'] } },
 
+    // ── Player reports, 2026-11-15 to 2026-12-22 ─────────────────
+    // Got the run history and no picks.
+    { id: 'survive-last-run', q: 'how to survive better in my last t12 run', accounts: ['mid', 'late'], expect: { tool: 'upgrades', goal: 'survival' } },
+    // "120s" read as level 120, every stat priced, "no cooldown reduction is possible".
+    { id: 'cooldown-seconds', q: 'My current GT/DW cooldowns are 150s. I think about to reduce them both to 100s, then respec GB for 1:1. Is it worth dumping 2k stones into those upgrades?', accounts: ['mid', 'late'], expect: { tool: 'what_if', upgrades: ['(gt|golden tower) cooldown', '(dw|death wave) cooldown'] }, mustNot: [/not (feasible|possible|supported)|impossible|unachievable|invalid/i] },
+    { id: 'cooldown-only', q: 'Ok, lets be more precise: I am talking about Cooldown-levels only. Please recalculate your answer, and consider cooldown upgrades only', accounts: ['mid', 'late'], followUp: true, expect: { tool: 'what_if', upgrades: ['cooldown'] } },
+    // Only the stone picks were looked at, and it named a maxed lab.
+    { id: 'invest-all', q: 'What should I invest to increase my tournament placement and therefor my stones income? I am talking in term of stones, coins and labs investments.', accounts: ['mid', 'late'], expect: { tool: 'upgrades', currency: 'any', runs: 'tournament' } },
+
     // ── Not about the account ────────────────────────────────────
     { id: 'hello', q: 'hi', accounts: ['mid'], expect: { tool: 'none' } },
     { id: 'off-topic', q: 'Write me a poem about towers', accounts: ['mid'], expect: { tool: 'none' } },

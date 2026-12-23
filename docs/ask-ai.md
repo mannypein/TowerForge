@@ -152,6 +152,47 @@ with a lowercase s both ways.
 To turn on the reports panel on the server: add the owner's username
 under `"ai-admin"` in `/var/lib/towerforge/features.json` (next to "ai").
 
+## Player reports, 2026-11-15 to 2026-12-22 (fixed 2026-12-23)
+
+Six reports; what each one was, and what settles it now (in code, not the
+prompt):
+
+- **"GT/DW cooldowns are 150s, reduce them both to 120s"** (asked four ways
+  by one player; "no cooldown reduction is possible"). The router wrote "GT →
+  cooldown 120s", which What If read as every GT stat to *level 120*, so
+  maxed. Now `asNamed` (`aiAssistant.ts`) gives a UW change the stat and the
+  seconds or levels the question names, and `levelFor` turns seconds into the
+  level that reaches them (`secondsOf`, from the game's value tables). With no
+  stat named, "120s" is the stat that can be 120 s and "from 16 to 19" the one
+  at level 16 (`meantStats`). The data says "16 → 19 (max 21), 150s → 120s
+  (more levels, shorter cooldown)", and the summary "Cooldown 16/21 = 150s".
+- **"It costs 2.844 stones"** in the same reports: `toLocaleString()` follows
+  the browser, and a German one writes 2,844 as 2.844, which reads as under
+  three next to "142.61T". Everything the model reads is written with `'en-US'`
+  (a test runs the tools as a German browser).
+- **"Would it make T12 better than T11?"**: a What If that names a tier and
+  farming also looks at `farmTiersReport`. **Syncs** ("1:1 GB sync") aren't
+  modeled: `engine/farming.ts` counts each coin bonus's share of kills on its
+  own, and the data now says so.
+- **"how to survive better in my last t12 run"** got the run history alone.
+  How-to-do-better questions sent to `runs` go to the picks, with that run
+  looked at too.
+- **"in term of stones, coins and labs investments"** got the stone picks
+  alone. Several currencies named to spend means all of them; one they only
+  want more of ("my stones income") doesn't count.
+- It suggested the Coins/Kill lab, which was maxed: maxed labs say "(maxed)"
+  in the summary.
+
+Found on the way: the labs' "In order of cost" line was sorted by lab level
+(a lab's `cost` only stands in for it), now by research time; a What If that
+gains both waves and coins has the coins in its headline too; the bench's
+made-up runs had no kills during Golden Tower, Death Wave, Spotlight or Golden
+Bot, so their coin upgrades read as worth nothing.
+
+The reported questions are on the bench (`survive-last-run`,
+`cooldown-seconds`, `cooldown-only`, `invest-all`). Checked by tests on the
+route and the data; not yet run with a real model.
+
 ## Added 2026-10-29
 
 - **Number check on every answer** (`aiCheck.ts`, shared with the bench):

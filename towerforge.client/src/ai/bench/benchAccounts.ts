@@ -111,8 +111,10 @@ type Shares = Partial<Record<'ChainLightningDamage' | 'OrbDamage' | 'BlackHoleDa
     | 'SmartMissileDamage' | 'InnerLandMineDamage' | 'SwampDamage' | 'LandMineDamage' | 'ThornDamage', number>>;
 
 // Shares of a run's enemies hit or killed: Chain Lightning's hits (Smite
-// reaches as many), Black Hole's and the orbs' kills (Consume, orb waves).
-interface Reach { cl?: number; bh?: number; orbs?: number }
+// reaches as many), Black Hole's and the orbs' kills (Consume, orb waves),
+// and the kills made during each coin bonus: without those, What If on a
+// Golden Tower cooldown earned nothing.
+interface Reach { cl?: number; bh?: number; orbs?: number; gt?: number; dw?: number; sl?: number; gb?: number }
 
 // Runs: campaign deaths (with level skips) and tournament runs.
 function runs(list: { tier: number; wave: number; day: number; killer: number; tourney?: boolean; skip?: number; coins?: number; hours?: number; league?: number }[], shares: Shares, tShares?: Shares, reach: Reach = {}, cellsPerHour = 0): Raw[] {
@@ -128,6 +130,8 @@ function runs(list: { tier: number; wave: number; day: number; killer: number; t
             CoinsEarned: r.coins ?? 0, TotalEnemies: enemies, ProjectilesCount: enemies * 3, CellsEarned: Math.round(cellsPerHour * hours),
             EnemiesHitByChainLightningThisRound: Math.round(enemies * (reach.cl ?? 0)),
             DestroyedInBlackhole: Math.round(enemies * (reach.bh ?? 0)), DestroyedInOrbs: Math.round(enemies * (reach.orbs ?? 0)),
+            DestroyedInGoldenTower: Math.round(enemies * (reach.gt ?? 0)), TaggedByDeathwave: Math.round(enemies * (reach.dw ?? 0)),
+            DestroyedInSpotlight: Math.round(enemies * (reach.sl ?? 0)), DestroyedInGoldenBot: Math.round(enemies * (reach.gb ?? 0)),
             HealthLevelSkips: Math.floor(r.wave * (r.skip ?? 0)), AttackLevelSkips: Math.floor(r.wave * (r.skip ?? 0) * 0.99),
             DamageDealt: total, ...Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v * total])),
             ...(r.league !== undefined ? { LeagueID: r.league } : {}),
@@ -170,7 +174,7 @@ const early: BenchAccount = {
             { tier: 4, wave: 870, day: 22, killer: 4, coins: 2.6e8 },
             { tier: 5, wave: 418, day: 23, killer: 3, coins: 1.3e8 },
             { tier: 5, wave: 431, day: 24, killer: 2, coins: 1.35e8 },
-        ], { ProjectilesDamage: 0.71, OrbDamage: 0.18, LandMineDamage: 0.08, ThornDamage: 0.03 }, undefined, { orbs: 0.2 }, 60),
+        ], { ProjectilesDamage: 0.71, OrbDamage: 0.18, LandMineDamage: 0.08, ThornDamage: 0.03 }, undefined, { orbs: 0.2, gt: 0.08 }, 60),
     }),
 };
 
@@ -202,7 +206,7 @@ const mid: BenchAccount = {
             { tier: 10, wave: 3240, day: 24, killer: 11, skip: 0.21, coins: 7.5e13 },
         ], { ProjectilesDamage: 0.38, OrbDamage: 0.24, ChainLightningDamage: 0.18, DeathWaveDamage: 0.1, BlackHoleDamage: 0.06, ThornDamage: 0.04 },
         { ProjectilesDamage: 0.46, OrbDamage: 0.2, ChainLightningDamage: 0.14, DeathWaveDamage: 0.12, ThornDamage: 0.08 },
-        { cl: 0.45, bh: 0.15, orbs: 0.3 }, 9000),
+        { cl: 0.45, bh: 0.15, orbs: 0.3, gt: 0.2, dw: 0.12, gb: 0.1 }, 9000),
         ...running(['Damage Lab', 'Health Lab', 'Coins/Kill Lab'], [30, 52, 75]),
     }),
 };
@@ -240,7 +244,7 @@ const late: BenchAccount = {
             { tier: 0, wave: 438, day: 24, killer: 9, tourney: true, league: 5 },
         ], { OrbDamage: 0.58, ChainLightningDamage: 0.14, BlackHoleDamage: 0.11, DeathWaveDamage: 0.06, ProjectilesDamage: 0.07, SmartMissileDamage: 0.04 },
         { OrbDamage: 0.44, ChainLightningDamage: 0.11, DeathWaveDamage: 0.2, ProjectilesDamage: 0.15, BlackHoleDamage: 0.06, SmartMissileDamage: 0.04 },
-        { cl: 0.7, bh: 0.3, orbs: 0.55 }, 210000),
+        { cl: 0.7, bh: 0.3, orbs: 0.55, gt: 0.45, dw: 0.4, sl: 0.3, gb: 0.2 }, 210000),
         ...running(['Damage Lab', 'Super Crit Mult Lab', 'Enemy HP Lvl Skip Lab', 'Attack Speed Lab', 'Coins/Kill Lab'], [20, 140, 300, 9, 66]),
         // Vault: Harmony's card slots and a few Power and Enemy upgrades.
         Vault: { UpgradesLevel: { 1010: 2, 1030: 1, 1200: 3, 1210: 1, 1810: 2 }, UnlockedGroups: [0, 1, 2] },

@@ -107,6 +107,60 @@ describe('the route, checked against the question', () => {
     });
 });
 
+// Player reports, 2026-12-18: four tries at one question. "Cooldown 120s"
+// was read as level 120, and "cooldown" itself got lost (every stat was priced).
+describe('a UW stat and the seconds or levels a question names', () => {
+    const uw = (level: string) => json({ tool: 'what_if', changes: [{ upgrade: 'GT', level }, { upgrade: 'DW', level }] });
+    const changes = (raw: string, q: string) => readRoute(raw, q).changes.map(c => `${c.upgrade}: ${c.level}`);
+
+    it('keeps the stat, and seconds as seconds', () => {
+        expect(changes(uw('max'), 'what about dropping gt/dw cooldown to 120s in order to have a 1:1 GB sync after respec, to maybe make t12 farming worthwhile?'))
+            .toEqual(['GT cooldown: 120s', 'DW cooldown: 120s']);
+        expect(changes(uw('cooldown 120s'), 'My current GT/DW cooldowns are 150s. I think about to reduce them both to 120s. Is it worth dumping 2k stones into those upgrades?'))
+            .toEqual(['GT cooldown: 120s', 'DW cooldown: 120s']);
+        expect(changes(uw('+3'), 'I am talking about Cooldown-levels only. Please recalculate your answer, and consider cooldown upgrades only'))
+            .toEqual(['GT cooldown: +3', 'DW cooldown: +3']);
+    });
+
+    it('keeps the level it starts from ("from 16 to 19" says which stat)', () => {
+        expect(changes(uw('+3'), 'I think about increasing GT/DW levels from 16 to 19, to achieve a 1:1 sync on GB'))
+            .toEqual(['GT: 16 → 19', 'DW: 16 → 19']);
+    });
+
+    it('gives each UW its own stat and seconds', () => {
+        expect(changes(uw('max'), 'is GT duration to 40s better than DW cooldown to 100s?')).toEqual(['GT duration: 40s', 'DW cooldown: 100s']);
+        expect(changes(uw('max'), 'would GT cooldown to 120s beat maxing DW?')).toEqual(['GT cooldown: 120s', 'DW: max']);
+        expect(changes(uw('max'), 'what if I drop the cooldown of GT and DW to 120 seconds')).toEqual(['GT cooldown: 120s', 'DW cooldown: 120s']);
+    });
+
+    it('leaves everything else as the model wrote it', () => {
+        const one = (upgrade: string, q: string) => changes(json({ tool: 'what_if', changes: [{ upgrade, level: 'max' }] }), q);
+        expect(one('CL', 'how much damage would maxing CL get me')).toEqual(['CL: max']);
+        expect(one('CF+', 'is CF+ better than more cooldown')).toEqual(['CF+: max']);
+        expect(one('GT', 'is a golden bot cooldown upgrade worse than maxing GT?')).toEqual(['GT: max']);
+        expect(one('GT duration', 'what would maxing GT duration do')).toEqual(['GT duration: max']);
+        expect(one('GT-Duration lab', 'is the GT duration lab worth it')).toEqual(['GT-Duration lab: max']);
+    });
+});
+
+describe('advice, and more than one thing to spend', () => {
+    // A player report, 2026-11-15: got the run history and no picks.
+    it('reads "how to survive better in my last run" as asking for picks', () => {
+        expect(readRoute(json({ tool: 'runs', goal: 'survival' }), 'how to survive better in my last t12 run')).toMatchObject({ tool: 'upgrades', goal: 'survival' });
+        expect(readRoute(json({ tool: 'runs' }), 'how do I improve on my last run?')).toMatchObject({ tool: 'upgrades', goal: 'waves' });
+        expect(readRoute(json({ tool: 'runs' }), 'what killed me in my last run?').tool).toBe('runs');
+    });
+
+    // A player report, 2026-12-22: only the stone picks were looked at.
+    it('looks at every currency when several are named, not counting the one they want more of', () => {
+        const q = 'What should I invest to increase my tournament placement and therefor my stones income? I am talking in term of stones, coins and labs investments. I want to increase my stones income';
+        expect(readRoute(json({ tool: 'upgrades', currency: 'stones', goal: 'waves', runs: 'tournament' }), q)).toMatchObject({ currency: 'any', runs: 'tournament' });
+        expect(quickRoute('what should I spend my stones and coins on')).toBeNull();
+        expect(readRoute(json({ tool: 'upgrades', currency: 'stones' }), 'what should I spend my stones on to earn more coins').currency).toBe('stones');
+        expect(quickRoute('what should I spend my stones on')).toMatchObject({ currency: 'stones' });
+    });
+});
+
 describe('questions routed from their wording (no model)', () => {
     it('routes every bench question it takes the way the bench wants, and leaves What Ifs to the model', () => {
         let taken = 0;

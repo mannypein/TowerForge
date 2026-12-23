@@ -3,7 +3,7 @@
 // tournament question looks at, on the test bench's made-up accounts
 // (bench/benchAccounts.ts).
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore';
 import { parseGameExport } from '../engine/gameExport';
 import { BENCH_ACCOUNTS } from './bench/benchAccounts';
@@ -157,5 +157,107 @@ describe('a tournament question', () => {
         expect(t).toMatch(/Cards in [^:]+: Damage [^,]*\.\n/);
         expect(accountSummary(two, Date.now(), tourney)).toMatch(/No tournament build is chosen on the Tournament page/);
         expect(accountSummary(two)).not.toMatch(/tournament build/);
+    });
+});
+
+// Player reports, 2026-12-18: GT and DW cooldown 150s → 120s (levels 16 → 19).
+describe('What If on a cooldown', () => {
+    const at = (gt: [number, number, number], dw: [number, number, number]): AiAccount => {
+        const a = load('late');
+        const d = a.uwData.data;
+        return { ...a, uwData: { ...a.uwData, data: { ...d, GT: { ...d.GT!, sv: gt }, DW: { ...d.DW!, sv: dw } } } };
+    };
+    const account = () => at([14, 5, 16], [9, 2, 16]);
+
+    it('turns seconds into the level that reaches them, and prices only that stat', () => {
+        const r = whatIfChanges(account(), [{ upgrade: 'GT cooldown', level: '120s' }]);
+        expect(r.text).toMatch(/^Headline: Golden Tower — Cooldown is level 16 of 21 \(150s\) now, not maxed\. GT cooldown to 120s gives /);
+        expect(r.text).toMatch(/Golden Tower — Cooldown: 16 → 19 \(max 21\), 150s → 120s \(more levels, shorter cooldown\), costs [\d,]+ stones\./);
+        expect(r.text).not.toMatch(/Multiplier|Duration/);
+        expect(r.whatIf!.changes).toEqual([{ kind: 'uw', key: 'GT|2', level: 19 }]);
+    });
+
+    it('knows which stat "120s" or "from 16 to 19" means when none is named', () => {
+        for (const level of ['120s', '150s → 120s', '16 → 19']) {
+            expect(whatIfChanges(account(), [{ upgrade: 'GT', level }]).whatIf!.changes).toEqual([{ kind: 'uw', key: 'GT|2', level: 19 }]);
+        }
+        // No stat is at that level: all of them, as before.
+        expect(whatIfChanges(account(), [{ upgrade: 'GT', level: '15 → 19' }]).whatIf!.changes).toHaveLength(3);
+    });
+
+    it('says when the seconds are reached already, or can\'t be', () => {
+        expect(whatIfChanges(account(), [{ upgrade: 'GT cooldown', level: '200s' }]).text).toContain('Golden Tower — Cooldown is already 150s (level 16 of 21).');
+        const r = whatIfChanges(account(), [{ upgrade: 'GT cooldown', level: '60s' }]);
+        expect(r.text).toContain('16 → 21 (max 21), 150s → 100s');
+        expect(r.text).toContain('Golden Tower — Cooldown can\'t reach 60s: 100s is its limit, at level 21.');
+    });
+
+    it('has the coins in the headline when waves change as well', () => {
+        const r = whatIfChanges(account(), [{ upgrade: 'GT cooldown', level: '120s' }, { upgrade: 'DW cooldown', level: '120s' }]);
+        expect(r.text.split('\n')[0]).toMatch(/gives about \+[\d.]+ waves .* It costs 1,936 stones\. Coins an hour change by \+\d\d\.\d\d% \([\d.]+q → [\d.]+q\)\.$/);
+    });
+
+    it('has the seconds in the account summary', () => {
+        expect(accountSummary(account())).toMatch(/Golden Tower \(Multiplier 14\/21, Duration 5\/39, Cooldown 16\/21 = 150s/);
+    });
+
+    it('compares the tiers when one is named, and says a sync isn\'t counted', () => {
+        const route: RouteChoice = { tool: 'what_if', currency: 'any', goal: 'default', changes: [{ upgrade: 'GT cooldown', level: '120s' }, { upgrade: 'DW cooldown', level: '120s' }], search: '', runs: 'any', tier: 0, budget: 0 };
+        const ctx = { account: account(), tourney: { league: '', week: {}, recent: {} } as AiTourneySettings };
+        const looked = lookUp(route, 'would dropping both to 120s for a 1:1 GB sync make T19 farming better than T18?', ctx);
+        expect(looked.map(r => r.title)).toEqual(['What If — GT cooldown', 'What If — DW cooldown', 'What If — all together', 'Which tier to farm (T17–T19)']);
+        expect(looked[2].text).toMatch(/TowerForge counts how much each coin bonus is on by itself, not how they line up/);
+        expect(looked[3].text).toMatch(/^These tiers are compared without the upgrades above\./m);
+        expect(lookUp(route, 'is GT and DW cooldown at 120s worth it', ctx)).toHaveLength(3);
+    });
+});
+
+describe('labs in order of cost', () => {
+    it('goes by research time', () => {
+        const route: RouteChoice = { tool: 'upgrades', currency: 'research', goal: 'default', changes: [], search: '', runs: 'any', tier: 0, budget: 0 };
+        const text = lookUp(route, 'what should I research next', { account: load('late'), tourney: { league: '', week: {}, recent: {} } as AiTourneySettings })[0].text;
+        const line = /In order of cost, lowest first: (.*)/.exec(text)![1];
+        const hours = [...line.matchAll(/\((?:(\d+)d )?(?:(\d+)h)?(?: ?(\d+)m)? of research/g)].map(m => Number(m[1] ?? 0) * 24 + Number(m[2] ?? 0) + Number(m[3] ?? 0) / 60);
+        expect(hours.length).toBeGreaterThan(2);
+        expect(hours).toEqual([...hours].sort((a, b) => a - b));
+    });
+});
+
+describe('advice about the last run', () => {
+    it('gives the picks and that run', () => {
+        const route: RouteChoice = { tool: 'upgrades', currency: 'stones', goal: 'survival', changes: [], search: '', runs: 'any', tier: 0, budget: 0 };
+        const ctx = { account: load('mid'), tourney: { league: '', week: {}, recent: {} } as AiTourneySettings };
+        expect(lookUp(route, 'how to survive better in my last t12 run', ctx).map(r => r.title)).toEqual(['Optimizer — stones', 'Your runs']);
+        expect(lookUp(route, 'how do I survive longer', ctx).map(r => r.title)).toEqual(['Optimizer — stones']);
+    });
+});
+
+// Player reports, 2026-12-18: on a German browser 2,844 stones read "2.844",
+// which the model took for under three.
+describe('numbers on a browser set to another language', () => {
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('writes thousands with a comma everywhere', () => {
+        const real = Number.prototype.toLocaleString;
+        vi.spyOn(Number.prototype, 'toLocaleString').mockImplementation(function (this: number, l?: Intl.LocalesArgument, o?: Intl.NumberFormatOptions) {
+            return real.call(this, l ?? 'de-DE', o);
+        });
+        const a = load('late');
+        const tourney = { league: 'Legend', week: {}, recent: {} } as AiTourneySettings;
+        const text = [
+            accountSummary(a), whatIfChanges(a, [{ upgrade: 'GT', level: 'max' }]).text, farmTiersReport(a).text, runsReport(a).text,
+            labBoostsReport(a).text, shardPlanReport(a).text, guardianReport(a).text,
+            ...lookUp({ tool: 'upgrades', currency: 'stones', goal: 'default', changes: [], search: '', runs: 'any', tier: 0, budget: 0 }, 'stones', { account: a, tourney }).map(r => r.text),
+        ].join('\n');
+        expect(text).toMatch(/\d,\d{3} stones/);
+        expect(text.match(/\bW?\d{1,3}\.\d{3}(?!\d)(?= stones| medals| bits| gems| shards| cells|[,;. ]|$)/gm) ?? []).toEqual([]);
+    });
+});
+
+describe('labs in the account summary', () => {
+    // A player report, 2026-12-22: told to research Coins / Kill, which was maxed.
+    it('says which are maxed', () => {
+        const a = load('late');
+        expect(accountSummary({ ...a, labData: { ...a.labData, 'Coins/Kill Lab': 99 } })).toMatch(/Coins\/Kill Lab 99\/99 \(maxed\)/);
     });
 });

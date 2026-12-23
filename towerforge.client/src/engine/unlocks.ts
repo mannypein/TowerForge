@@ -76,8 +76,8 @@ export type LockedNotes = Partial<Record<'workshop' | 'labs' | 'enhancements' | 
 // newer account's panel is empty (no UWs, modules, bots or Guardian yet).
 // A price against what's held: "you hold 160, enough for it".
 function priceText(cost: number, held: number | undefined, unit: string): string {
-    if (held === undefined) return `${cost.toLocaleString()} ${unit}`;
-    return `${cost.toLocaleString()} ${unit} (you hold ${held.toLocaleString()}, ${held >= cost ? 'enough for it' : `${(cost - held).toLocaleString()} short`})`;
+    if (held === undefined) return `${cost.toLocaleString('en-US')} ${unit}`;
+    return `${cost.toLocaleString('en-US')} ${unit} (you hold ${held.toLocaleString('en-US')}, ${held >= cost ? 'enough for it' : `${(cost - held).toLocaleString('en-US')} short`})`;
 }
 
 // `held`: the stones and medals the player holds, to say whether the next
