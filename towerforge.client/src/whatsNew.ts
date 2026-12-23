@@ -19,6 +19,16 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
     {
+        version: '2.14.0',
+        date: '2026-12-23',
+        items: [
+            { text: 'Your 2026 in The Tower is on Profile until January 15, with a picture to share.', tab: 'profile', link: 'Profile' },
+            { text: 'The December update’s prices are in: the last Dome Cooldown levels and the new perk labs. The Dome’s module substats count for survival.', tab: 'optimizer', link: 'Optimizer' },
+            { text: 'Wall Health’s workshop prices were too high and are fixed. Poison Swamp’s Duration and Cooldown substats no longer import blank: import again to fill them in.' },
+            { text: 'Ask AI understands seconds (“Golden Tower cooldown to 120s”), several currencies at once and how to survive longer.', tab: 'ai', link: 'Ask AI' },
+        ],
+    },
+    {
         version: '2.13.0',
         date: '2026-12-08',
         items: [
