@@ -68,6 +68,7 @@ export const VAULT_SECTIONS: VaultSection[] = [
             { id: 1010, name: 'Ad Gem Stack', costs: [10, 20, 40, 60], effect: each(lv => `Ad gems stack up to ${lv + 1}×`) },
             { id: 1020, name: 'Damage Cap Slider', costs: [25], effect: once('Scale damage by enemy health (Damage stat in battle; off during Intro Sprint)') },
             { id: 1030, name: 'Global Presets', costs: [20], effect: once('+3 global presets') },
+            { id: 2400, name: 'Perk Presets', costs: [20], effect: once('+3 perk presets') },   // v30
         ],
     },
     {

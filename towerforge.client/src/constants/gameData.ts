@@ -364,11 +364,12 @@ export const UW_STONE_COSTS: Record<UWAbbr, number[][]> = {
         [375, 850, 2500],
     ],
     // Level L costs 10 × L (Block), 30 × L (Amplification), 20 × L (Cooldown to
-    // level 20, then 450, 500); the sheet's last three Cooldown levels weren't in view.
+    // level 20, then +50 a level). Owner's screenshots; the last three Cooldown
+    // prices from TheTowerSDK 0.14.2 (the game's v30 tables) and the wiki.
     DOME: [
         [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350],
         [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480, 510, 540, 570],
-        [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 450, 500],
+        [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 450, 500, 550, 600, 650],
     ],
 };
 
@@ -476,6 +477,7 @@ export const PERKS: {
         { id: 'ilm_extra', name: 'ILM +6 Mines', type: 'uw', stat: 'ilm_extra', add: 6, uw: 'ILM' },
         { id: 'gt_bonus', name: 'GT Bonus ×1.5', type: 'uw', stat: 'gt_bonus', mult: 1.5, uw: 'GT' },
         { id: 'ps_radius', name: 'PS Swamp Radius ×1.5', type: 'uw', stat: 'ps_radius', mult: 1.5, uw: 'PS' },
+        { id: 'dome_cd', name: 'Dome Cooldown ×0.8', type: 'uw', stat: 'dome_cd', mult: 0.8, uw: 'DOME' },
         // Trade-offs
         { id: 'to_dmg', name: 'Tower Dmg ×1.5 / Boss HP ×8', type: 'tradeoff', stat: 'to_dmg', benefit: { dmg: 0.5 }, penalty: { bossHp: 7 } },
         { id: 'to_coins', name: 'Coins ×1.8 / Tower HP -70%', type: 'tradeoff', stat: 'to_coins', benefit: { coins: 0.8 }, penalty: { towerHp: -0.7 } },
@@ -624,7 +626,7 @@ export const LABS: { c: string; l: [string, number, number, number, number?][] }
             ['Buy Multiplier', 4, 2, 20],
             ['More Round Stats', 1, 1, 250, 1],
             ['Target Priority', 2, 4, 150],
-            ['Card Presets', 5, 1, 400],
+            ['Card Presets', 6, 1, 400],   // the 6th level is v30's Perk Presets (350T)
             ['Workshop Respec', 1, 4, 30, 1],
             ['Reroll Daily Missions', 1, 4, 30, 1],
             ['Workshop Enhancement', 1, 12, 60, 1],

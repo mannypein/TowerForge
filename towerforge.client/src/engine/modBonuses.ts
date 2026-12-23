@@ -194,6 +194,10 @@ function matchUWSub(
         'Chain Lightning - Damage': { abbr: 'CL', statKey: 'dmg' },
         'Chain Lightning - Quantity': { abbr: 'CL', statKey: 'qty' },
         'Chain Lightning - Chance': { abbr: 'CL', statKey: 'chance' },
+        // The Dome
+        'The Dome - Block': { abbr: 'DOME', statKey: 'block' },
+        'The Dome - Amplification': { abbr: 'DOME', statKey: 'amp' },
+        'The Dome - Cooldown': { abbr: 'DOME', statKey: 'cd' },
     };
     return map[effectName] ?? null;
 }

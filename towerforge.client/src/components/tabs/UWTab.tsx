@@ -19,7 +19,7 @@ import { openExportDialog } from '../share/exportImages';
 
 // Which uwBonus key corresponds to each stat index per UW.
 // null = no module sub-effect targets that stat.
-// 'slow' and 'dmg' are stored as fractions (0.15 = 15%) — ×100 for display.
+// 'slow', 'block', 'amp' and 'dmg' are stored as fractions (0.15 = 15%) — ×100 for display.
 const STAT_BONUS_KEYS: Partial<Record<UWAbbr, (string | null)[]>> = {
     CL:  ['dmg',   null,  null],    // stat 0 Damage receives b.dmg (multiplicative)
     SM:  [null,    'qty', 'cd'],
@@ -30,7 +30,10 @@ const STAT_BONUS_KEYS: Partial<Record<UWAbbr, (string | null)[]>> = {
     PS:  [null,    'dur', 'cd'],
     BH:  [null,    'dur', 'cd'],
     SL:  ['bonus', 'angle', null],
+    DOME: ['block', 'amp', 'cd'],
 };
+
+const PERCENT_KEYS = new Set(['slow', 'block', 'amp']);
 
 // UW labs that add directly to a tracked stat (in display units, e.g. seconds or ×).
 // perLevel is the bonus added per lab level.
@@ -43,7 +46,7 @@ const UW_LAB_BONUSES: Partial<Record<UWAbbr, { labName: string; statIdx: number;
 };
 
 // Compute effective display value combining module sub-stat bonus + lab bonus.
-// modBonus: from uwBonus (fractions for 'slow'/'dmg', direct seconds otherwise).
+// modBonus: from uwBonus (fractions for PERCENT_KEYS and 'dmg', direct seconds otherwise).
 // labBonus: already in display units (seconds, multiplier value, etc.).
 function computeEffective(
     displayStr: string,
@@ -64,13 +67,15 @@ function computeEffective(
         return `${effective.toFixed(decimals)}${unit}`;
     }
 
-    // Additive bonuses: 'slow' is stored as a fraction (×100 for display %),
+    // Additive bonuses: percents are stored as fractions (×100 for display %),
     // everything else is already in display units (seconds, ×, etc.).
-    const modDisplay = bonusKey === 'slow' ? modBonus * 100 : modBonus;
+    const modDisplay = bonusKey && PERCENT_KEYS.has(bonusKey) ? modBonus * 100 : modBonus;
     const totalBonus = modDisplay + labBonus;
     if (!totalBonus) return null;
     const effective = base + totalBonus;
-    return `${effective.toFixed(decimals)}${unit}`;
+    // A half point (The Dome's +1.5% Amplification) or an assist's share needs its decimal.
+    const whole = Math.abs(effective - Math.round(effective)) < 1e-6;
+    return `${effective.toFixed(whole ? decimals : Math.max(decimals, 1))}${unit}`;
 }
 
 export default function UWTab() {

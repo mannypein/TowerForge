@@ -273,6 +273,8 @@ export interface UWBonus {
     size?: number;
     dmgm?: number;
     chance?: number;
+    block?: number;   // The Dome, as fractions
+    amp?: number;
 }
 
 export type UniqueTier = 'Epic' | 'Legendary' | 'Mythic' | 'Ancestral';

@@ -103,34 +103,31 @@ export const GAME_MODULE_EFFECT_RUNS: [ModuleType, (string | number)[]][] = [
         'Chrono Field - Duration', 'Chrono Field - Speed Red.', 'Chrono Field - Cooldown',
         'ILM - Damage', 'ILM - Quantity', 'ILM - Cooldown',
         'Golden Tower - Bonus', 'Golden Tower - Duration', 'Golden Tower - Cooldown',
-        'Poison Swamp - Damage', 8,   // 297–304: Poison Swamp Duration / Cooldown, split unconfirmed
+        'Poison Swamp - Damage', 'Poison Swamp - Duration', 'Poison Swamp - Cooldown',
         'Black Hole - Size', 'Black Hole - Duration', 'Black Hole - Cooldown',
         'Spotlight - Bonus', 'Spotlight - Angle',
     ]],
-    // Added later: Max Recovery Epic = 328 (Singularity Harness card); 327 unconfirmed.
+    // Added later: Max Recovery Epic = 328 (Singularity Harness card); 327 is a
+    // row with no stat in the game's table. The Dome's (v30) 332–336 are from
+    // that table too, not seen on a card yet.
     ['generator', [1, 'Max Recovery']],
+    ['core', ['The Dome - Block', 'The Dome - Amplification', 'The Dome - Cooldown']],
 ];
 
 // Substat bans and auto-reroll picks (…SubstatBans, …AutoRerollSubstats)
 // number effects from 1 across the four types, one number per effect (not per
 // rarity): cannon 1–17, armor 18–34, generator 35–47, core 48 on. The owner's
 // Core Effect Bans screen (2026-11-02) lists 48–56 in this order, with exactly
-// 51–53 (the Smart Missiles stats) banned. The code's assumptions: generator's
-// 13th (47) is Max Recovery, the generator effect added later, and Poison
-// Swamp's two stats after Damage are Duration then Cooldown.
+// 51–53 (the Smart Missiles stats) banned. The rest is the game's own numbering
+// (TheTowerSDK 0.14.2, MODULE_SUBSTATS_CLUSTER): Max Recovery sits after
+// Recovery Amount (44), and 74 is a Spotlight stat no module rolls.
+const NUMBERED_AFTER: Record<string, string> = { 'Recovery Amount': 'Max Recovery', 'Spotlight - Angle': 'Spotlight - Quantity' };
 export const SUBSTAT_NUMBERS: [ModuleType, string][] = GAME_MODULE_EFFECT_RUNS.flatMap(([type, run]) =>
     run.flatMap((e): [ModuleType, string][] => {
-        if (typeof e === 'string') return [[type, e]];
-        // Unconfirmed runs of codes stand for effects: Poison Swamp's two, and Max Recovery's lower rarity.
-        return type === 'core' ? [[type, 'Poison Swamp - Duration'], [type, 'Poison Swamp - Cooldown']] : [];
+        if (typeof e !== 'string' || e === 'Max Recovery') return [];
+        return NUMBERED_AFTER[e] ? [[type, e], [type, NUMBERED_AFTER[e]]] : [[type, e]];
     }),
-).reduce<[ModuleType, string][]>((out, pair) => {
-    // Max Recovery was appended after core in the code runs; here it ends the generator block.
-    if (pair[1] === 'Max Recovery') return out;
-    out.push(pair);
-    if (pair[0] === 'generator' && pair[1] === 'Enemy HP Level Skip') out.push(['generator', 'Max Recovery']);
-    return out;
-}, []);
+);
 
 // Level each effect slot unlocks at, by slot. Every slot is pre-rolled; how
 // many a module has depends on its rarity (6 Legendary/Ancestral, 7 at 1 star,
@@ -176,7 +173,7 @@ export const CARD_PRESET_SLOTS = 28;   // SlotPresetCardInt holds 28 slots per c
 
 // ── Perks ─────────────────────────────────────────────────────
 // BannedPerksIndex / AutoPickOrder / FirstPerkIndex values → site perk ids.
-// Standard 0–14, UW 20–28, trade-off 40–49. UW and trade-off perks follow
+// Standard 0–14, UW 20–29, trade-off 40–49. UW and trade-off perks follow
 // the wiki's order (every confirmed number matches it). Standard perks do
 // NOT, so only the confirmed ones are listed; banned perks the file can't
 // name keep what the player entered. null = a perk the site doesn't model.
@@ -194,6 +191,7 @@ export const GAME_PERKS: Record<number, string | null> = {
     20: 'sm_qty', 21: 'ps_radius', 22: 'dw_wave',
     23: 'ilm_extra',   // Extra Set of Inner Mines (+6 mines)
     24: 'gt_bonus', 25: 'cl_dmg', 26: 'cf_dur', 27: 'bh_dur', 28: 'sl_bonus',
+    29: 'dome_cd',     // v30, from TheTowerSDK 0.14.2 (the game's table)
     40: 'to_dmg', 41: 'to_coins', 42: 'to_enemyhp', 43: 'to_enemydmg',
     44: 'to_rangeddistance', 45: 'to_espd', 46: 'to_cash', 47: 'to_regen',
     48: 'to_bosshp', 49: 'to_lifesteal',

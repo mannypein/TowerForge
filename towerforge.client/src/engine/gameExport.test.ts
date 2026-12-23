@@ -220,6 +220,12 @@ describe('perks, league, preset names', () => {
         expect(imp.bannedPerks).toEqual(['freeupg', 'to_regen', 'hregen', 'health', 'dw_wave']);
     });
 
+    it('reads nine bans, The Dome\'s perk among them (December 2026)', () => {
+        const imp = parseGameExport(makeExport({ BannedPerksIndex: [29, 3, 40, 8, 47, 2, 0, 22, 21] }));
+        expect(imp.bannedPerks).toHaveLength(9);
+        expect(imp.bannedPerks![0]).toBe('dome_cd');
+    });
+
     it('reads the league, and leaves it unknown when the file has none', () => {
         expect(parseGameExport(makeExport({ HighestLeague: 6 })).league).toBe('Mythic');
         expect(parseGameExport(makeExport({ HighestLeague: 0 })).league).toBe('Copper');
@@ -341,6 +347,26 @@ describe('modules', () => {
         expect(subsOf(imp, 'g216')).toEqual([top('generator', 'Enemy HP Level Skip')]);
         expect(subsOf(imp, 'k326')).toEqual([top('core', 'Spotlight - Angle')]);
         expect(subsOf(imp, 'g328')).toEqual(['Epic Max Recovery']);
+    });
+
+    // Codes from the game's own effect table (TheTowerSDK 0.14.2), which gives
+    // the same stat, rarity and value for every code mapped before it.
+    it('reads Poison Swamp Duration and Cooldown and The Dome\'s substats', () => {
+        const imp = parseGameExport(makeExport({
+            ModuleInventory: [
+                gameModule('ps', 37, 10, [297, 299, 300]),
+                gameModule('ps2', 37, 10, [304, 326, 327]),
+                gameModule('d1', 37, 10, [332, 333, 334]),
+                gameModule('d2', 37, 10, [335, 336, 337]),
+            ],
+        }));
+        const vals = (guid: string) => imp.modules!.state.library.find(m => m.id === guid)!.subs.map(s => s.val);
+        expect(subsOf(imp, 'ps')).toEqual(['Legendary Poison Swamp - Duration', 'Ancestral Poison Swamp - Duration', 'Rare Poison Swamp - Cooldown']);
+        expect(subsOf(imp, 'ps2').slice(0, 2)).toEqual(['Ancestral Poison Swamp - Cooldown', 'Ancestral Spotlight - Angle']);
+        expect(vals('ps2')).toEqual(['-10s', '15°', '']);   // 327 is no stat
+        expect(subsOf(imp, 'd1')).toEqual(['Ancestral The Dome - Block', 'Mythic The Dome - Amplification', 'Ancestral The Dome - Amplification']);
+        expect(vals('d1')).toEqual(['5%', '1%', '1.5%']);
+        expect(vals('d2')).toEqual(['-5s', '-10s', '']);    // past the table
     });
 
     it('only shows effects whose slot the module has unlocked', () => {

@@ -104,7 +104,7 @@ describe('parseCareer', () => {
         expect(m.bans!.cannon).toEqual([]);
         expect(m.autoReroll!.cannon).toEqual(['Crit Factor', 'Super Crit Chance']);
         expect(m.autoReroll!.armor).toEqual(['Health Regen']);
-        expect(m.autoReroll!.generator).toEqual(['Max Recovery', 'Enemy HP Level Skip']);
+        expect(m.autoReroll!.generator).toEqual(['Enemy HP Level Skip', 'Enemy Atk Level Skip']);
         expect(m.autoReroll!.core).toEqual(['Poison Swamp - Duration']);   // 99 is past the list
         expect(parseCareer({ TotalCoinsEarned: 5 })!.modules!.bans).toBeUndefined();
     });
@@ -116,7 +116,12 @@ describe('parseCareer', () => {
         expect(SUBSTAT_NUMBERS[34]).toEqual(['generator', 'Cash Bonus']);
         expect(SUBSTAT_NUMBERS[47]).toEqual(['core', 'Chain Lightning - Damage']);
         expect(SUBSTAT_NUMBERS[55]).toEqual(['core', 'Death Wave - Cooldown']);
-        expect(SUBSTAT_NUMBERS.at(-1)).toEqual(['core', 'Spotlight - Angle']);
+        // The rest from the game's own numbering (TheTowerSDK 0.14.2).
+        expect(SUBSTAT_NUMBERS[43]).toEqual(['generator', 'Max Recovery']);
+        expect(SUBSTAT_NUMBERS[46]).toEqual(['generator', 'Enemy HP Level Skip']);
+        expect(SUBSTAT_NUMBERS[72]).toEqual(['core', 'Spotlight - Angle']);
+        expect(SUBSTAT_NUMBERS.slice(74).map(([, name]) => name))
+            .toEqual(['The Dome - Block', 'The Dome - Amplification', 'The Dome - Cooldown']);
     });
 
     it('keeps all the levels ever researched and the cards bought', () => {

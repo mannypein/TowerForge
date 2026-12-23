@@ -59,7 +59,7 @@
 // ============================================================
 
 import { WS_STATS, WS_ENH, UW_PLUS_DATA } from '../constants/gameData';
-import type { UWData } from '../types/gameTypes';
+import type { ModBonuses, UWData } from '../types/gameTypes';
 import { uwStatValue } from './uwdps';
 import {
     DEFENSE_PCT_CAP, labValue,
@@ -352,7 +352,7 @@ export function readEhpInputs(snap: OptimizerSnapshot): EhpInputs {
         `−${uniq(mb, 'Negative Mass Projector')}% enemy damage per orb hit × ${mb.run.orbHitsPerEnemy.toFixed(2)} orb hits per enemy (max 50%)`);
     cut('Primordial Collapse', primordialCollapseReduction(mb),
         `enemies in a Black Hole deal ${uniq(mb, 'Primordial Collapse')}% less × ${(mb.run.bhShare * 100).toFixed(0)}% of kills inside holes`);
-    const dome = domeBlock(snap.uwData);
+    const dome = domeBlock(snap.uwData, mb);
     cut('The Dome', dome.block, dome.kept > 0
         ? `Block ${(dome.base * 100).toFixed(0)}% + ${dome.kept} activation${dome.kept === 1 ? '' : 's'} Preservation keeps through a hit`
         : `Block ${(dome.base * 100).toFixed(0)}%, always on; its activations reset with every hit`);
@@ -381,13 +381,17 @@ const CHAIN_THUNDER_MAX = 0.9;
 // and the activations Preservation keeps, not the stacks it builds between
 // hits. That assumes its timer runs on through hits so the kept ones fill
 // back up (the notes don't say) — the code's assumption. Cooldown changes
-// nothing in it.
+// nothing in it, so neither do its perk and Core substat. The Block and
+// Amplification substats add to their stat, Block to at most 85% (TheTowerSDK's
+// DOME_MAX_BLOCK).
 export const DOME_BLOCK_CAP = 0.9999;
-export function domeBlock(uwData: UWData): { block: number; base: number; kept: number } {
+export const DOME_BASE_CAP = 0.85;
+export function domeBlock(uwData: UWData, mb?: Pick<ModBonuses, 'uwBonus'>): { block: number; base: number; kept: number } {
     const d = uwData.data.DOME;
     if (!d?.own) return { block: 0, base: 0, kept: 0 };
-    const base = uwStatValue('DOME', 0, d.sv[0] ?? 1) / 100;
-    const amp = uwStatValue('DOME', 1, d.sv[1] ?? 1) / 100;
+    const sub = mb?.uwBonus.DOME;
+    const base = Math.min(DOME_BASE_CAP, uwStatValue('DOME', 0, d.sv[0] ?? 1) / 100 + (sub?.block ?? 0));
+    const amp = uwStatValue('DOME', 1, d.sv[1] ?? 1) / 100 + (sub?.amp ?? 0);
     const kept = d.upOwn ? parseFloat(UW_PLUS_DATA.DOME.vals[d.upLvl ?? 0] ?? '0') || 0 : 0;
     const through = (1 - base) * Math.pow(1 - amp, kept);
     return { block: Math.min(DOME_BLOCK_CAP, 1 - through), base, kept };

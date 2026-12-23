@@ -136,17 +136,28 @@ with `export-diff` on the owner's first export after updating:
 - **The Dome** (UW 10): the UW lists should grow from 9 to 10 entries and
   `UltimateWeaponLevel` from 27 to 30. The importer reads it as index 9, after
   the first nine (`parseUWs`) — assumed, so check that the Dome's levels land
-  there and on nothing else.
-- **Perk Presets** (a level of the Presets lab, two perk presets; three more
-  from the Vault's Harmony): which `ResearchLevel` number it is (the Labs
-  table here), and where perk presets live (ban lists, First Perk Choice,
-  Auto Pick ranking per preset). First Perk Choice now has 3 levels and Ban
+  there and on nothing else. TheTowerSDK 0.14.2, updated for v30, reads the
+  game's save the same way.
+- **The Dome's Core substats and perk** (mapped 2026-12-23 from TheTowerSDK's
+  copy of the game's tables, not seen on an account yet): `Effects` codes
+  332–336, substat numbers 75–77, perk number 29.
+- **Perk Presets** (the 6th level of the Presets lab, `Card Presets` here, two
+  perk presets; three more from the Vault's Harmony, vault id 2400): where
+  perk presets live (ban lists, First Perk Choice, Auto Pick ranking per
+  preset). First Perk Choice now has 3 levels and Ban
   Perks 9 (`BannedPerksIndex` may grow to 9; the importer reads any length).
 - **Dual game instances**: a tournament played while a Tier run is paused.
   How the export shows the paused run, and which run the `…ThisRound`
   counters hold, decides what Run in Progress shows.
-- **Stone and gem spending log** (Settings → Stats, from v30 on), and **CL+
-  Smite** in the run's stats: new fields, if the export carries them.
+- **Stone and gem spending log** (Settings → Stats, from v30 on): new fields,
+  if the export carries it.
+- **CL+ Smite and The Dome in a run**: TheTowerSDK reads `smiteDamage` and
+  `theDomeBlocked` from the save's runs, so the export's `BattleHistory`
+  probably has `SmiteDamage` and `TheDomeBlocked`. The Dome's line belongs in
+  `damageLayers.ts` once a run shows where it falls among the other cuts.
+- **Vault, unreleased**: TheTowerSDK also lists Bastion Automation (1300),
+  Smart Bastion Automation (1310) and Elite Balance Toggle (1320). The update
+  notes and the wiki don't have them, so they're left out.
 
 ## Export format 1 (game 29.1.3)
 
@@ -181,7 +192,7 @@ What it showed is in the rows below ("owner's export").
 | `MenuUnlocked`, `ProfileBannerUnlocked`, `TrackAvailable[12]` | ⚪ | Cosmetics. |
 | `ModulePity` (140 on the test account) | ✅ | Pulls since the last Epic, shown on Career. Epic pity is 150 pulls at 20 gems each (TheTowerSDK, from v29's `ModuleManager`). |
 | `CommonModulesObtained`, `RareModulesObtained`, `EpicModulesObtained`, `RerollCounter` on each module | ✅ | Career's Modules section, with `SlotCoinsSpent`, `SlotShardsSpent` and `ModuleRerollCurrencyLifetime`. |
-| `CannonSubstatBans` (and Armor, Generator, Core), `CannonAutoRerollSubstats` (…) | ✅ | Effect numbers across the four types (`SUBSTAT_NUMBERS`, shown on Career → Modules as "Reroll settings in your game" since 2026-11-05). Counting through the effect list from 1 (cannon 1–17, armor 18–34, generator 35–47, core 48 up) gives the owner's core bans as all three Smart Missiles stats and ILM Damage, core auto-reroll as Poison Swamp's two unsplit stats, and sensible picks on the others. **Partly checked 2026-11-02:** the owner's Core Effect Bans screen lists CL Damage, Quantity, Chance, SM Damage, Quantity, Cooldown, DW Damage, Quantity, Cooldown in that order (48–56 here), with exactly the three Smart Missiles stats banned (51–53) and "BANS: 4/5"; the fourth ban (60, ILM Damage) sat below the screen's edge. The code's assumptions: 47 is Max Recovery, and Poison Swamp's 67/68 are Duration then Cooldown; the page says only the Core bans are checked. |
+| `CannonSubstatBans` (and Armor, Generator, Core), `CannonAutoRerollSubstats` (…) | ✅ | Effect numbers across the four types (`SUBSTAT_NUMBERS`, shown on Career → Modules as "Reroll settings in your game" since 2026-11-05). Counting through the effect list from 1 (cannon 1–17, armor 18–34, generator 35–47, core 48 up) gives the owner's core bans as all three Smart Missiles stats and ILM Damage, core auto-reroll as Poison Swamp's two unsplit stats, and sensible picks on the others. **Partly checked 2026-11-02:** the owner's Core Effect Bans screen lists CL Damage, Quantity, Chance, SM Damage, Quantity, Cooldown, DW Damage, Quantity, Cooldown in that order (48–56 here), with exactly the three Smart Missiles stats banned (51–53) and "BANS: 4/5"; the fourth ban (60, ILM Damage) sat below the screen's edge. **The rest from the game's own numbering (2026-12-23, TheTowerSDK 0.14.2 `MODULE_SUBSTATS_CLUSTER`):** Max Recovery is 44, not 47 as the code assumed before, which moves Package Chance and the two level skips to 45–47; Poison Swamp's 67/68 are Duration then Cooldown; 74 is a Spotlight stat no module rolls; The Dome is 75–77. The page says only the Core bans are checked. |
 | `ModuleRarePity`, `EffectLocked[8]`, `AssistModulesAvailable` | ✅ / ⚪ | `ModuleRarePity` is on Career → Modules as "Pulls since a Rare" (5 on the owner's export); its limit isn't known (TheTowerSDK's reference model says 10, marked unverified), so none is shown. Locks are in the game's own reroll screen and nothing here depends on them (17 of the owner's 208 spare modules have some). |
 | `UpgradesLockedFreeUpgrades`, `UpgradesDefenseLockedFreeUpgrades`, `UpgradesUtilityLockedFreeUpgrades` | ✅ | Workshop stats locked out of in-run free upgrades, by the workshop index. Imported as `profile.freeLocked` since 2026-11-05: the free-upgrade model gives a locked stat none, and the Optimizer's note names it. All false on the owner's export, so a real lock hasn't been seen yet. |
 | `TierPreset`, `TournamentPreset`, `DissonantPreset` | ⚪ | All 5 on every export. The game has no setting that picks a preset by itself: players switch their own (owner, 2026-11-01), so these can't choose a tournament build. |
@@ -312,7 +323,7 @@ Confirmed against 27 real module cards (all the uniques on one account, includin
 | `ModuleInventory[]` | ✅ | Every module not equipped: `{Guid, InfoIndex, CurrentRarity, Level (0 — levels live on slots), MaxLevelReached, Effects[8], EffectLocked[8] (reroll locks), …}`. |
 | `InfoIndex` | ✅ | Which module it is — the same number for every player (see *Identifying modules* below). Blocks of 10 per type (cannon 1–10, armor 11–20, generator 21–30, core 31–40): 3–6 are the generic modules (no unique effect — skipped), 7–10 the original uniques, then newer uniques in waves from 41. All 27 uniques seen are named; 49 hasn't appeared yet. 52 is Tactical Barrage (Core) from TheTowerSDK's module table, not yet seen on an account (see *Identifying modules*). |
 | `CurrentRarity` | ✅ | 10 = Ancestral (max Lv 200), 11–15 = Ancestral ★1–★5 (max 220–300); below that the wiki's order (2 Rare … 9 Mythic+). |
-| `Effects[8]` | ✅ / 🔜 | Effect codes count up from 1 through every (effect, rarity) pair: cannon 1–80, armor 81–154, generator 155–216, core 217–326 — workshop order for cannon/armor/generator, UW order (CL, SM, DW, CF, ILM, GT, PS, BH, SL) for core, one code per rarity the effect can roll. Effects added later are appended: Max Recovery Epic = 328 (327 unconfirmed). Generator 197–204 = Interest/Wave (Epic 197, confirmed) then Recovery Amount. Still unconfirmed: core 297–304 (Poison Swamp Duration / Cooldown). Every slot is pre-rolled (6 for Legendary/Ancestral, 7 at ★1, 8 at ★5); slots 4, 5, 6 and 8 unlock at levels 101, 141, 161 and 241 by `MaxLevelReached`, the rest are always shown. Code 300 shows up only in still-locked slots. |
+| `Effects[8]` | ✅ / 🔜 | Effect codes count up from 1 through every (effect, rarity) pair: cannon 1–80, armor 81–154, generator 155–216, core 217–326 — workshop order for cannon/armor/generator, UW order (CL, SM, DW, CF, ILM, GT, PS, BH, SL) for core, one code per rarity the effect can roll. Effects added later are appended: Max Recovery Epic = 328 (327 is a row with no stat). Generator 197–204 = Interest/Wave (Epic 197, confirmed) then Recovery Amount. **Checked whole 2026-12-23** against the game's effect table (TheTowerSDK 0.14.2 `MODULE_EFFECTS_TABLE`): all 322 codes mapped by then have the same stat, rarity and value there. It also gave core 297–299 (Poison Swamp Duration, Legendary up) and 300–304 (Poison Swamp Cooldown, Rare up: −2, −4, −6, −8, −10s, as the wiki has it), which showed as empty effects before, and The Dome's 332–336. Every slot is pre-rolled (6 for Legendary/Ancestral, 7 at ★1, 8 at ★5); slots 4, 5, 6 and 8 unlock at levels 101, 141, 161 and 241 by `MaxLevelReached`, the rest are always shown. Code 300 shows up only in still-locked slots. |
 | `ModuleEquipped[4]` | ✅ | Primary modules: cannon, armor, generator, core. |
 | `AssistModuleSlots[4]` | ✅ | Per `Type` (0–3): `Unlocked`, `EquippedModule`, `Level` (assist slot level), `UniqueEffectEfficiencyLevel` (0 Epic … 3 Ancestral), `MainEffectEfficiencyLevel`, `SubstatEfficiencyLevel`. Efficiency % = 1 + stone level + the Assist Module lab (e.g. cannon substats 1 + 7 + 9 = 17%). |
 | `SlotLevels[4]` | ✅ | Primary slot levels. A module can't exceed its rarity's max level (Ancestral at a Lv 202 slot shows 200/200). |

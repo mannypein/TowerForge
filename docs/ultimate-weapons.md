@@ -257,20 +257,31 @@ Notion renders client-side, so both were read in a browser: on a fandom tab,
   +1); Cooldown 300s → 50s (26 levels, −10s); Preservation 1 → 11
   activations kept.
 - **Stone costs** (same screenshots; upgrading from level L): Block 10 × L,
-  Amplification 30 × L, Cooldown 20 × L up to level 20, then 450 and 500 —
-  the last three Cooldown prices (levels 23 → 26) weren't in view, so the
-  Optimizer stops offering Cooldown at level 23. Preservation 250 × L (250 →
+  Amplification 30 × L, Cooldown 20 × L up to level 20, then +50 a level (450
+  → 650). The last three Cooldown prices weren't in the screenshots; they come
+  from TheTowerSDK 0.14.2 (its copy of the game's released v30 tables, which
+  matches the screenshots everywhere else) and the wiki's Dome page
+  (2026-12-23). Totals: 6,300 / 5,700 / 6,950. Preservation 250 × L (250 →
   2500). Unlock 3650, UW+ 4800.
-- **Labs**: none yet ("labs added in a future content update"). It has Core
-  substats and perks (random-UW and its own) from release; their values
-  aren't known, so neither is modeled.
+- **Labs**: none yet ("labs added in a future content update").
+- **Core substats** (2026-12-23, the game's effect table through TheTowerSDK
+  0.14.2): Block +5% Ancestral; Amplification +1% Mythic, +1.5% Ancestral;
+  Cooldown −5s Mythic, −10s Ancestral. Block stops at 85% with them
+  (`DOME_MAX_BLOCK` there). Two checks: the table gives the same stat, rarity
+  and value as all 322 effect codes mapped before it, and the wiki's time to
+  99.99% with the Ancestral substats (20 min 40 s) is 31 activations × 40 s at
+  Block 85% and Amplification 21.5%.
+- **Perk**: The Dome Cooldown ×0.8, one pick, perk number 29 (same source),
+  applied after the substat.
 - **Model** (`domeBlock` in `engine/ehp.ts`): survival counts what holds
   under steady hits: 1 − (1 − Block) × (1 − Amplification)^kept, where kept is
   Preservation's activations (0 without UW+), at most 99.99%, as one more cut
   to the damage that lands. That assumes its timer runs on through hits, so
   the kept activations fill back up — the notes don't say; the code's
-  assumption. Cooldown changes nothing in it, and the stacks it builds
-  between hits (quiet stretches, Wave Skip) aren't counted.
-- **Not yet confirmed**: its place in the export (read as UW index 9, after
-  the first nine: `parseUWs`), its picture (the panel shows its name), and
-  what a battle report says it blocked.
+  assumption. The Block and Amplification substats count (2026-12-23).
+  Cooldown changes nothing in it, so neither do its substat and perk, and the
+  stacks it builds between hits (quiet stretches, Wave Skip) aren't counted.
+- **Not yet confirmed on an export**: its place (read as UW index 9, after
+  the first nine: `parseUWs`; TheTowerSDK reads the game's save the same way)
+  and what a battle report says it blocked (`theDomeBlocked` in the save).
+  Still needed: its picture (the panel shows its name).

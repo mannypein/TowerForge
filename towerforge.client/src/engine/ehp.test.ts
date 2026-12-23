@@ -88,6 +88,18 @@ describe('The Dome (eHP)', () => {
         expect(max.block).toBeCloseTo(1 - 0.2 * 0.8 ** 11, 10);
     });
 
+    // The wiki's Dome page: with the Ancestral substats 99.99% takes 20 min 40 s,
+    // which is 31 activations of 40 s at Block 85% and Amplification 21.5%.
+    it('adds the Core substats, Block to at most 85%', () => {
+        const uw = snapshot(dome([36, 20, 26], 10)).uwData;
+        const sub = domeBlock(uw, { uwBonus: { DOME: { block: 0.05, amp: 0.015 } } });
+        expect(sub.base).toBeCloseTo(0.85, 10);
+        expect(sub.block).toBeCloseTo(1 - 0.15 * 0.785 ** 11, 10);
+        expect(0.15 * 0.785 ** 30).toBeGreaterThan(1e-4);
+        expect(0.15 * 0.785 ** 31).toBeLessThan(1e-4);
+        expect(domeBlock(uw, { uwBonus: { DOME: { block: 0.08 } } }).base).toBe(0.85);
+    });
+
     it('cuts the damage that lands for every hit', () => {
         const calib = buildEhpCalibration(snapshot(), null);
         const x = readEhpInputs(snapshot(dome([1, 1, 1])));

@@ -139,10 +139,14 @@ export const SUB_EFFECTS: Record<ModuleType, SubEffectDef[]> = {
         ['ILM - Cooldown', 's', [null, null, -5, -8, -10, -13]],
         ['Poison Swamp - Damage', 'x', [8, 15, 25, 50, 100, 250]],
         ['Poison Swamp - Duration', 's', [null, null, null, 2, 5, 10]],
-        ['Poison Swamp - Cooldown', 's', [null, null, null, -2, null, null]],
+        ['Poison Swamp - Cooldown', 's', [null, -2, -4, -6, -8, -10]],
         ['Chain Lightning - Damage', 'x', [8, 15, 25, 50, 100, 250]],
         ['Chain Lightning - Quantity', '', [null, null, 1, 2, 3, 4]],
         ['Chain Lightning - Chance', '%', [2, 4, 6, 9, 12, 15]],
+        // The Dome (v30): TheTowerSDK 0.14.2's copy of the game's effect table.
+        ['The Dome - Block', '%', [null, null, null, null, null, 5]],
+        ['The Dome - Amplification', '%', [null, null, null, null, 1, 1.5]],
+        ['The Dome - Cooldown', 's', [null, null, null, null, -5, -10]],
     ],
 };
 

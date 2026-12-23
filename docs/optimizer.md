@@ -729,17 +729,21 @@ author checks against the community Effective Paths sheet). Generated into
 `npm run upgrade-costs -- <unpacked package>` (scripts/upgrade-costs.mjs).
 
 - **Workshop vs the wiki** (every row of every Fandom cost page): 46 of 48
-  stats match level for level (cost of level L = table entry L − 1; e.g.
+  stats match level for level, 47 since 2026-12-23 (cost of level L = table
+  entry L − 1; e.g.
   Super Crit Chance 50K at Lv 1, 355.49B at Lv 100; Damage 5.10T at Lv 6000,
-  816.09T in all; Enemy Health Level Skip 3.72B to Lv 10). Two don't:
+  816.09T in all; Enemy Health Level Skip 3.72B to Lv 10). One doesn't:
   - Rend Armor Mult: the wiki's table is a row-for-row copy of Rend Armor
     Chance's. The game table's Mult costs run up to ~30× higher late
     (Lv 299: 595q vs the wiki's 19.83q). We use the game table — unconfirmed
     in game.
-  - Wall Health: the game table costs more from Lv 100 on (Lv 100: 56.4M vs
-    31.91M; Lv 1800: 108T vs 23.48T). The eHP model still uses the wiki's
-    curve (`WS_WALL_HEALTH`); Glass Cannon doesn't score walls. One in-game
-    price would settle which is right.
+  - Wall Health used to differ (Lv 1800: 108T vs the wiki's 23.48T).
+    TheTowerSDK 0.14.2 (v30) has the wiki's prices (Lv 100: 31.91M, Lv 1800:
+    23.48T), so the tables were regenerated from it (2026-12-23): Wall Health
+    now costs less everywhere on the site, about a fifth at the top levels.
+- **v30's new lab levels** (0.14.2, 2026-12-23): First Perk Choice 2 and 3
+  (1T, 1q), Ban Perks 9 (10q) and the Presets lab's 6th level, Perk Presets
+  (350T, as the update notes say).
 - **Labs vs the wiki** (2,695 rows): times match everywhere except Death Wave
   Armor Stripping (wiki "10d 10h 52m", catalog "10:53:00" — one of them
   dropped the days). Costs match except single-row differences in Battle

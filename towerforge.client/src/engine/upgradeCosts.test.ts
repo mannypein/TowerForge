@@ -19,6 +19,8 @@ describe('workshop costs', () => {
         near(workshopCost('Damage', 0, 5000), 1.34e12, 2);
         near(workshopCost('Damage', 0, 6000), 816.09e12);
         near(workshopCost('Enemy HP Level Skip', 0, 10), 3.72e9);
+        near(workshopCost('Wall Health', 90, 100), 307.1e6, 2);
+        near(workshopCost('Wall Health', 1790, 1800), 233.2e12, 2);         // Lv 1800 alone: 23.48T
     });
 
     it('splits a 10-level entry of the long stats evenly', () => {
@@ -43,6 +45,13 @@ describe('lab costs and times', () => {
         expect(skip.coins).toBe(32.03e9);
         expect(formatLabTime(skip.hours)).toBe('7d 3h');
         expect(labLevelCost('Enemy HP Lvl Skip Lab', 21, {}, {})).toBeNull();   // past the max
+    });
+
+    it('has the levels the December 2026 update added', () => {
+        // The update notes: the Presets lab's Perk Presets level costs 350T.
+        expect(labLevelCost('Card Presets', 6, {}, {})!.coins).toBe(350e12);
+        expect(labLevelCost('First Perk Choice', 3, {}, {})!.coins).toBe(1e15);
+        expect(labLevelCost('Ban Perks', 9, {}, {})!.coins).toBe(1e16);
     });
 
     it('takes Labs Coin Discount off and speeds up by Labs Speed and the relic', () => {

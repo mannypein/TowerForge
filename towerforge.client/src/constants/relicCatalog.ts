@@ -2,7 +2,7 @@
 //  TowerForge Companion — Relic catalog (generated — don't edit)
 //  Every relic by its slot in the export's RelicsUnlocked (2 = owned),
 //  with its bonus as [slot, name, Relics key, value] in the Relics tab's
-//  units. From TheTowerSDK 0.12.0 (RELIC_IMPORT_CATALOG); rewrite with
+//  units. From TheTowerSDK 0.14.2-dev.1 (RELIC_IMPORT_CATALOG); rewrite with
 //  `npm run relic-catalog` (scripts/relic-catalog.mjs).
 // ============================================================
 
