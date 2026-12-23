@@ -27,6 +27,7 @@ import type { ReminderKind } from '../common/reminders';
 import { useExampleOn } from '../../store/exampleAccount';
 import Moments from '../common/Moments';
 import TrophyShelf from '../common/TrophyShelf';
+import YearCard from '../common/YearCard';
 import { WeekPicture } from '../share/RecapPictures';
 import { useSharePicture } from '../share/useSharePicture';
 import { trackEvent } from '../../analytics';
@@ -228,6 +229,8 @@ export default function ProfileHome() {
             </section>
 
             {!example && <Moments />}
+
+            {!example && <YearCard now={now} open={open} />}
 
             {meters.length > 0 && (
                 <nav className="home-meters" aria-label="How far your account has got">

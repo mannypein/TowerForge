@@ -4,7 +4,10 @@
 // any of their saved T18 runs earned.
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addIncomePoint, incomeSummary, labsByMonth, parseCareer, parseIncomePoint, runRecords, yearHighlights, yearTournaments } from './career';
+import {
+    addIncomePoint, defaultYear, incomeSummary, labsByMonth, parseCareer, parseIncomePoint, recapSeason, recapYear, runRecords,
+    yearHighlights, yearTournaments, yearUnfinished,
+} from './career';
 import type { CareerYear, IncomePoint } from './career';
 import type { League, TourneyRecord } from '../types/gameTypes';
 import { SUBSTAT_NUMBERS } from '../constants/gameExportMaps';
@@ -313,6 +316,31 @@ describe('a year for its picture', () => {
         expect(y.favoriteUw).toEqual({ name: 'Black Hole', uses: 9000 });
         expect(y.endedMostBy).toBe('Ray');
         expect(yearHighlights({ Year: 2024 } as CareerYear)).toMatchObject({ favoriteUw: null, endedMostBy: null, battles: 0 });
+    });
+});
+
+describe('the year to look back on', () => {
+    // Local time, like the player's calendar.
+    const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).getTime();
+    const years = [{ Year: 2025 }, { Year: 2026 }, { Year: 2027 }] as CareerYear[];
+
+    it('is the year that just ended through January, then the new one', () => {
+        expect([at(2026, 12, 31), at(2027, 1, 1), at(2027, 1, 31), at(2027, 2, 1)].map(recapYear)).toEqual([2026, 2026, 2026, 2027]);
+        expect(defaultYear(years, at(2027, 1, 3))?.Year).toBe(2026);
+        expect(defaultYear(years, at(2027, 2, 3))?.Year).toBe(2027);
+        // An old import has no such year yet, and a new account no last year: the newest there is.
+        expect(defaultYear(years.slice(0, 1), at(2027, 1, 3))?.Year).toBe(2025);
+        expect(defaultYear(years.slice(2), at(2027, 1, 3))?.Year).toBe(2027);
+        expect(defaultYear([], at(2027, 1, 3))).toBeUndefined();
+    });
+
+    it('comes up on Profile from December 1 to January 15', () => {
+        expect([at(2026, 11, 30), at(2026, 12, 1), at(2027, 1, 15), at(2027, 1, 16)].map(recapSeason)).toEqual([null, 2026, 2026, null]);
+    });
+
+    it('goes by the data, not the day: a December import stays "so far" in January', () => {
+        expect(yearUnfinished(2026, at(2026, 12, 30))).toBe(true);
+        expect(yearUnfinished(2026, at(2027, 1, 1))).toBe(false);
     });
 });
 

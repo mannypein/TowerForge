@@ -9,14 +9,12 @@
 import { useMemo, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { formatGameNumber } from '../../engine/gameNumbers';
-import { EPIC_PITY_PULLS, GEMS_PER_PULL, incomeSummary, labsByMonth, runRecords, yearHighlights, yearTournaments } from '../../engine/career';
+import { EPIC_PITY_PULLS, GEMS_PER_PULL, defaultYear, incomeSummary, labsByMonth, runRecords, yearTournaments } from '../../engine/career';
 import type { Career, CareerYear } from '../../engine/career';
 import { GAME_LABS, GAME_LEAGUES } from '../../constants/gameExportMaps';
 import type { ModuleType, TourneyRecord } from '../../types/gameTypes';
 import MoreInfo from '../common/MoreInfo';
-import { YearPicture } from '../share/RecapPictures';
-import { useSharePicture } from '../share/useSharePicture';
-import { trackEvent } from '../../analytics';
+import { useShareYear } from '../share/useSharePicture';
 
 const big = (n: number): string => (n >= 1e4 ? formatGameNumber(n) : Math.round(n).toLocaleString());
 const days = (ms: number): string => `${Math.round(ms / 86400000).toLocaleString()} days`;
@@ -236,14 +234,12 @@ function YearRecap({ year, records }: { year: CareerYear; records: TourneyRecord
 function Years({ career }: { career: Career }) {
     const [picked, setPicked] = useState<number | null>(null);
     const records = useGameStore(s => s.tourneyRecords);
-    const { share, offscreen } = useSharePicture();
-    if (!career.years.length) return null;
-    const year = career.years.find(y => y.Year === picked) ?? career.years[career.years.length - 1];
     // The picture to post: the year's headline numbers (engine/career yearHighlights).
-    const shareYear = () => {
-        share(<YearPicture y={yearHighlights(year, records)} current={year.Year === new Date().getFullYear()} />, `towerforge-${year.Year}`, `My ${year.Year}`);
-        trackEvent('Year picture', { step: 'share', year: year.Year });
-    };
+    const { shareYear, offscreen } = useShareYear('career');
+    // Set on opening the page.
+    const [now] = useState(() => Date.now());
+    const year = career.years.find(y => y.Year === picked) ?? defaultYear(career.years, now);
+    if (!year) return null;
     return (
         <div className="section">
             <div className="section-head">
@@ -256,7 +252,7 @@ function Years({ career }: { career: Career }) {
             </div>
             <div className="section-body">
                 <div className="car-share">
-                    <button type="button" className="btn btn-accent" onClick={shareYear}>📸 Share my {year.Year}</button>
+                    <button type="button" className="btn btn-accent" onClick={() => shareYear(year)}>📸 Share my {year.Year}</button>
                 </div>
                 <YearRecap year={year} records={records} />
                 {offscreen}

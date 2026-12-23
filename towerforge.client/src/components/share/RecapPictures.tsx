@@ -6,7 +6,8 @@
 //    MomentPicture   one moment (Profile, the trophy shelf), square
 //    WeekPicture     This week on Profile: runs, best run, coins…
 //    ShelfPicture    the trophy shelf
-//    YearPicture     a year of the game's recap (Career → Year in Review)
+//    YearPicture     a year of the game's recap (Career → Year in Review, and
+//                    Profile around New Year)
 //    ComparePicture  Me vs a friend (a share link's Compare)
 //  Never the player's name.
 // ============================================================
@@ -90,7 +91,7 @@ export function ShelfPicture({ shelf, now }: { shelf: Trophy[]; now: number }) {
     );
 }
 
-export function YearPicture({ y, current }: { y: YearHighlights; current: boolean }) {
+export function YearPicture({ y, soFar }: { y: YearHighlights; soFar: boolean }) {
     const league = y.tournaments > 0 ? GAME_LEAGUES[y.bestLeague] : undefined;
     const tiles = [
         { label: 'Battles', value: big(y.battles) },
@@ -105,7 +106,7 @@ export function YearPicture({ y, current }: { y: YearHighlights; current: boolea
         { label: 'Missions', value: big(y.missions) },
     ].slice(0, 9);
     return (
-        <BrandPoster tall corner={current ? `${y.year} so far` : String(y.year)}>
+        <BrandPoster tall corner={soFar ? `${y.year} so far` : String(y.year)}>
             <PosterTitle>My {y.year} in The Tower</PosterTitle>
             <PosterCounter label="waves cleared" value={y.waves < 1e7 ? Math.round(y.waves).toLocaleString('en-US') : big(y.waves)} />
             <PosterTiles tiles={tiles} />

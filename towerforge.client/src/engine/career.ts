@@ -378,6 +378,28 @@ export function yearTournaments(y: CareerYear, records: TourneyRecord[] = []): Y
     };
 }
 
+// The year to look back on: in January the one that just ended (the new
+// one has next to nothing in it yet), otherwise this one.
+export function recapYear(now: number): number {
+    const d = new Date(now);
+    return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
+}
+
+// The year Year in Review opens on: the one to look back on, or the
+// newest there is (an old import, or an account new this year).
+export function defaultYear(years: CareerYear[], now: number): CareerYear | undefined {
+    return years.find(y => y.Year === recapYear(now)) ?? years[years.length - 1];
+}
+
+// The year Profile brings up around New Year (December 1 to January 15).
+export function recapSeason(now: number): number | null {
+    const d = new Date(now);
+    return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15) ? recapYear(now) : null;
+}
+
+// Whether data from `dataAt` stops before the year's end ("2026 so far").
+export const yearUnfinished = (year: number, dataAt: number) => dataAt < new Date(year + 1, 0, 1).getTime();
+
 export interface YearHighlights {
     year: number;
     battles: number;

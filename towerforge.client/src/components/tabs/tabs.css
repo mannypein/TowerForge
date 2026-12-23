@@ -419,6 +419,18 @@
     margin-top: 10px;
 }
 
+/* Your year (common/YearCard.tsx), above the dials; the note is for data
+   that stops before New Year. */
+.home-year {
+    margin-bottom: 18px;
+}
+
+.home-year-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-dim);
+}
+
 /* Moments (common/Moments.tsx): what the last imports did, with Share picture.
    The newest gets the game's wave counter; the others a line each. */
 .mom {
